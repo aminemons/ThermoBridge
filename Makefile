@@ -31,3 +31,11 @@ report:
 	$(PYTHON) scripts/build_article.py
 release-check:
 	$(PYTHON) scripts/release_check.py
+
+.PHONY: test-readout study-readout verify-readout
+test-readout:
+	$(PYTHON) -m pytest -q tests/test_readout_v6.py tests/test_study_v6.py
+study-readout:
+	$(PYTHON) scripts/run_rtl_readout.py --run
+verify-readout:
+	$(PYTHON) scripts/run_rtl_readout.py --verify
