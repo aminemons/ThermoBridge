@@ -21,8 +21,9 @@ sys.path.insert(0, str(ROOT))
 from scripts.run_manifest import sha256_file
 from scripts.run_rtl_robustness import gates, require, verify_trace
 from scripts.run_rtl_study import run_trial
-from src.sensing.ranging import startup
-from src.sensing.readout import ReadoutConfig
+from src.physics.rc import ThermalRC
+from src.sensing.ranging import configured, startup
+from src.sensing.readout import HeaterReadout, ReadoutConfig
 
 PROTOCOL = ROOT / "configs/rtl_study_v6.json"
 DIGEST = "db4db7bc176e854d91d9723e61f5a2c14551986453c6c48dff01edf34d6a9e89"
@@ -61,7 +62,7 @@ def dump(path, obj):
     tmp.replace(path)
 
 
-def replay_start(case, arm, policy):
+def model_configs(case):
     nominal = ReadoutConfig(
         r0_ohm=BASE["heater_r_ohm"],
         divider_reference_ohm=BASE["heater_r_ohm"],
@@ -78,10 +79,61 @@ def replay_start(case, arm, policy):
         offset_error_v=case["offset_v"],
         noise_rms_v=case["noise_rms_v"],
     )
-    return startup(device, nominal, case, arm, policy)
+    return device, nominal
 
 
-def audit(key, p, data, revision):
+def replay_cycle(trace, case, mv, device, setting):
+    plant = ThermalRC(
+        r_th_k_per_w=BASE["r_th_k_per_w"] * case["rth_scale"],
+        c_th_j_per_k=BASE["c_th_j_per_k"] * case["cth_scale"],
+        ambient_c=case["ambient_c"],
+        heater_v=mv / 1000,
+        heater_r_ohm=device.r0_ohm,
+        r_tcr_per_k=device.tcr_per_k,
+    )
+    sensor = HeaterReadout(configured(device, setting), case["seed"])
+    temp = plant.ambient_c
+    for _ in range(device.delay_samples + 1):
+        observation = sensor.sample(temp, 1 / 256)
+    latched = False
+    for row in trace:
+        enabled = row["phase"] != "cooldown" and not latched
+        if enabled:
+            require(
+                observation.valid
+                and row["sample_valid"] == "1"
+                and row["adc_code"] == str(observation.code),
+                "ADC replay",
+            )
+        else:
+            require(row["sample_valid"] == "0" and not row["adc_code"], "inactive ADC")
+        latched |= bool(int(row["fault_cause"]))
+        duty = int(row["duty_q8"])
+        applied = max(duty, 1) / 256 if enabled and not latched else 0
+        require(
+            0 <= duty <= 256
+            and float(row["applied_duty_including_measurement_pulse"]) == applied
+            and math.isclose(float(row["temp_c"]), temp, rel_tol=1e-11)
+            and math.isclose(
+                float(row["heater_power_w"]), plant.power(applied, temp), rel_tol=1e-11
+            ),
+            "plant replay",
+        )
+        temp = plant.step(temp, applied, 0.001)
+        observation = sensor.sample(temp, applied)
+        power = (
+            device.excitation_v**2
+            / (device.divider_reference_ohm + sensor.resistance(temp))
+            if applied
+            else 0
+        )
+        require(
+            math.isclose(float(row["sensing_power_w"]), power, rel_tol=1e-11),
+            "divider power",
+        )
+
+
+def audit(key, p, data, revision, protocol_file=PROTOCOL):
     cid, mv, arm = key
     case = next(c for c in p["evaluation"] if c["id"] == cid)
     m, record, manifest = (
@@ -94,7 +146,11 @@ def audit(key, p, data, revision):
         and manifest["run_id"] == m["run_id"],
         "source or run identity",
     )
-    require(manifest["input_sha256"]["configs/rtl_study_v6.json"] == DIGEST, "protocol")
+    require(
+        manifest["input_sha256"][protocol_file.resolve().relative_to(ROOT).as_posix()]
+        == sha256_file(protocol_file),
+        "protocol",
+    )
     for path, checksum in manifest["input_sha256"].items():
         if path.startswith(("rtl/", "configs/", "src/", "tb/")):
             require(sha256_file(ROOT / path) == checksum, "source mismatch " + path)
@@ -116,7 +172,11 @@ def audit(key, p, data, revision):
         and m["seed"] == case["seed"] == manifest["seed"],
         "case metadata",
     )
-    require(record == replay_start(case, p["arms"][arm], p["policy"]), "startup replay")
+    device, nominal = model_configs(case)
+    require(
+        record == startup(device, nominal, case, p["arms"][arm], p["policy"]),
+        "startup replay",
+    )
     decision = record["decision"]
     require(m["status"] == decision["status"], "startup status")
     trace = list(csv.DictReader(io.StringIO(data["trace.csv"].decode())))
@@ -150,6 +210,7 @@ def audit(key, p, data, revision):
                 and float(sample["setpoint_c"]) == (54 if i < 132 else 64),
                 "schedule",
             )
+        replay_cycle(trace, case, mv, device, decision["setting"])
         verify_trace(trace, m, p["robustness"])
         checks = gates(m, p["engineering_limits"])
     else:
@@ -172,38 +233,43 @@ def audit(key, p, data, revision):
         )
         checks = {}
     gain, uv = decision["setting"] or (None, None)
-    return dict(
-        case=cid,
-        profile=case["scenario"],
-        seed=m["seed"],
-        mv=mv,
-        arm=arm,
-        run_id=m["run_id"],
-        status=m["status"],
-        reason=decision["reason"],
-        gain=gain,
-        reference_uv=uv,
-        startup_s=record["bias"]["duration_s"],
-        startup_j=record["bias"]["energy_j"],
-        first_code=int(trace[0]["adc_code"]) if ready else None,
-        rmse=m["rmse_hold_c"],
-        overshoot=m["overshoot_hold_c"],
-        faults=m["powered_fault_count"],
-        settling_s=m["settling_time_after_step_s"],
-        energy_j=m["energy_total_j"],
-        sensing_j=m.get("sensing_energy_j"),
-        passed=ready and all(checks.values()),
-        failures=" ".join(k for k, v in checks.items() if not v)
+    return {
+        "case": cid,
+        "profile": case["scenario"],
+        "seed": m["seed"],
+        "mv": mv,
+        "arm": arm,
+        "run_id": m["run_id"],
+        "status": m["status"],
+        "reason": decision["reason"],
+        "gain": gain,
+        "reference_uv": uv,
+        "startup_s": record["bias"]["duration_s"],
+        "startup_j": record["bias"]["energy_j"],
+        "first_code": int(trace[0]["adc_code"]) if ready else None,
+        "rmse": m["rmse_hold_c"],
+        "overshoot": m["overshoot_hold_c"],
+        "faults": m["powered_fault_count"],
+        "settling_s": m["settling_time_after_step_s"],
+        "energy_j": m["energy_total_j"],
+        "sensing_j": m.get("sensing_energy_j"),
+        "passed": ready and all(checks.values()),
+        "failures": " ".join(k for k, v in checks.items() if not v)
         if ready
         else m["status"],
-    )
+    }
 
 
 def contrast(left, right):
     require(left.keys() == right.keys(), "unpaired cases")
     wins = sum(left[k] and not right[k] for k in left)
     losses = sum(right[k] and not left[k] for k in left)
-    return dict(wins=wins, losses=losses, ties=len(left) - wins - losses, n=len(left))
+    return {
+        "wins": wins,
+        "losses": losses,
+        "ties": len(left) - wins - losses,
+        "n": len(left),
+    }
 
 
 def summarize(rows):
@@ -220,11 +286,11 @@ def summarize(rows):
                 name: mean(r["passed"] for r in g.values() if r["profile"] == name)
                 for name in sorted({r["profile"] for r in g.values()})
             }
-            stats[a] = dict(
-                passes=sum(flags[a].values()),
-                profiles=fractions,
-                equal_profile_rate=mean(fractions.values()),
-            )
+            stats[a] = {
+                "passes": sum(flags[a].values()),
+                "profiles": fractions,
+                "equal_profile_rate": mean(fractions.values()),
+            }
         for a, b in [("C2", "C1"), ("C4", "C3"), ("C3", "C1"), ("C4", "C2")]:
             pair = stats[a + "-" + b] = contrast(flags[a], flags[b])
             paired = [
@@ -343,9 +409,10 @@ def run(resume, workers):
             row = audit(key, p, data, revision)
             dump(
                 marker,
-                dict(
-                    attempt=attempt.name, hashes={f: digest(v) for f, v in data.items()}
-                ),
+                {
+                    "attempt": attempt.name,
+                    "hashes": {f: digest(v) for f, v in data.items()},
+                },
             )
             return row, data
         return audit(key, p, data, revision), data
@@ -363,7 +430,11 @@ def run(resume, workers):
     staging.with_suffix(".csv").write_text(table(rows))
     dump(
         staging,
-        dict(revision=revision, sha256=sha256_file(archive), summary=summarize(rows)),
+        {
+            "revision": revision,
+            "sha256": sha256_file(archive),
+            "summary": summarize(rows),
+        },
     )
     verify(staging)
     for path in (archive, staging.with_suffix(".csv"), staging):

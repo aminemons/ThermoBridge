@@ -65,13 +65,13 @@ def probe(config, policy, seed, ambient):
     power = config.excitation_v**2 / (
         config.divider_reference_ohm + sensor.resistance(ambient)
     )
-    return samples, dict(
-        streams=streams,
-        duration_s=duration,
-        energy_j=duration * power,
-        discarded_per_setting=config.delay_samples,
-        pulses_per_setting=len(pulses),
-    )
+    return samples, {
+        "streams": streams,
+        "duration_s": duration,
+        "energy_j": duration * power,
+        "discarded_per_setting": config.delay_samples,
+        "pulses_per_setting": len(pulses),
+    }
 
 
 def choose(samples):
@@ -97,12 +97,12 @@ def resolve(arm, samples, table):
         status, reason = "invalid_calibration", entry.get("reason", "missing entry")
     else:
         status, reason = "ready", None
-    return dict(
-        setting=list(setting) if setting else None,
-        registers=registers,
-        status=status,
-        reason=reason,
-    )
+    return {
+        "setting": list(setting) if setting else None,
+        "registers": registers,
+        "status": status,
+        "reason": reason,
+    }
 
 
 def startup(device, nominal, case, arm, policy):
@@ -110,13 +110,13 @@ def startup(device, nominal, case, arm, policy):
     table = characterize(
         device if arm["individual"] else nominal, policy, seed, arm["programmable"]
     )
-    samples, bias = {}, dict(duration_s=0, energy_j=0)
+    samples, bias = {}, {"duration_s": 0, "energy_j": 0}
     if arm["programmable"]:
         samples, bias = probe(device, policy, seed, case["ambient_c"])
-    return dict(
-        factory=[dict(setting=list(k), **v) for k, v in table.items()],
-        probes=[dict(setting=list(k), codes=v) for k, v in samples.items()],
-        bias=bias,
-        decision=resolve(arm, samples, table),
-        control_seed=seed,
-    )
+    return {
+        "factory": [dict(setting=list(k), **v) for k, v in table.items()],
+        "probes": [{"setting": list(k), "codes": v} for k, v in samples.items()],
+        "bias": bias,
+        "decision": resolve(arm, samples, table),
+        "control_seed": seed,
+    }

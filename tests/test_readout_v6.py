@@ -1,14 +1,13 @@
+import json
 from dataclasses import replace
 from pathlib import Path
+
+import pytest
+
 from src.control.fixed_point import calibrate
 from src.sensing.calibration import calibration_coefficients
-from src.sensing.ranging import FIXED, characterize
-from src.sensing.ranging import choose
-from src.sensing.ranging import fit_entry
-from src.sensing.ranging import probe
+from src.sensing.ranging import FIXED, characterize, choose, fit_entry, probe
 from src.sensing.readout import HeaterReadout, ReadoutConfig
-import json
-import pytest
 
 
 @pytest.mark.parametrize(

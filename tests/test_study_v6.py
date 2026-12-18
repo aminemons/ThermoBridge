@@ -31,7 +31,7 @@ def test_freeze():
 def test_policy():
     p = protocol(6)
     for i, arm in enumerate(p["arms"].values()):
-        assert arm == dict(individual=bool(i % 2), programmable=i >= 2)
+        assert arm == {"individual": bool(i % 2), "programmable": i >= 2}
     assert p["phase_samples"] == [106, 53, 79]
     assert p["policy"]["gains"] == [400, 600, 800]
     assert p["policy"]["references_uv"] == [8000, 8400, 8600]
@@ -59,6 +59,7 @@ def test_no_fallback():
 
 def test_rtl_startup():
     from tempfile import TemporaryDirectory
+
     from scripts.run_rtl_study import run_trial
 
     p = protocol(6)
@@ -98,7 +99,8 @@ def test_rtl_startup():
 
 def test_complete_matrix():
     import pytest
-    from scripts.run_rtl_readout import slots, check_keys
+
+    from scripts.run_rtl_readout import check_keys, slots
 
     p = protocol(6)
     keys = slots(p)
@@ -121,18 +123,18 @@ def test_denominators():
     from scripts.run_rtl_readout import summarize
 
     rows = [
-        dict(
-            mv=150,
-            arm=arm,
-            case=i,
-            profile=i > 0,
-            status="ready",
-            passed=i > 0,
-            rmse=1,
-            overshoot=0,
-            energy_j=1,
-            sensing_j=1,
-        )
+        {
+            "mv": 150,
+            "arm": arm,
+            "case": i,
+            "profile": i > 0,
+            "status": "ready",
+            "passed": i > 0,
+            "rmse": 1,
+            "overshoot": 0,
+            "energy_j": 1,
+            "sensing_j": 1,
+        }
         for arm in protocol(6)["arms"]
         for i in range(3)
     ]
@@ -145,14 +147,13 @@ def test_denominators():
 
 def check_tampering(m, root, frozen):
     import pytest
-    from scripts.run_rtl_readout import audit, FILES, DIGEST, digest
+
+    from scripts.run_rtl_readout import FILES, audit, digest
 
     run = Path("results/raw/experiments") / m["run_id"]
     log = next(root.glob("C4-*.log"))
     data = {f: (log if f == "simulation.log" else run / f).read_bytes() for f in FILES}
     manifest = json.loads(data["manifest.json"])
-    manifest["input_sha256"]["configs/rtl_study_v6.json"] = DIGEST
-    data["manifest.json"] = json.dumps(manifest).encode()
 
     def check(bundle):
         audit(
@@ -160,11 +161,23 @@ def check_tampering(m, root, frozen):
             json.loads(frozen.read_text()),
             bundle,
             manifest["source_commit"],
+            frozen,
         )
 
     check(data)
     with pytest.raises(ValueError):
         check({**data, "trace.csv": data["trace.csv"] + b"bad"})
+    # Rehashed ADC substitution must fail even when thermal metrics still agree.
+    lines = data["trace.csv"].splitlines(keepends=True)
+    header = lines[0].decode().strip().split(",")
+    cells = lines[1].split(b",")
+    cells[header.index("adc_code")] = b"17"
+    lines[1] = b",".join(cells)
+    trace = b"".join(lines)
+    meta = json.loads(data["manifest.json"])
+    meta["outputs"][str(run / "trace.csv")] = digest(trace)
+    with pytest.raises(ValueError, match="ADC"):
+        check({**data, "trace.csv": trace, "manifest.json": json.dumps(meta).encode()})
     for filename, field, value in [
         ("metrics.json", "seed", 8),
         ("metrics.json", "status", "no_range"),
