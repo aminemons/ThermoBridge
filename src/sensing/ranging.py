@@ -44,3 +44,23 @@ def characterize(config, policy, seed, programmable=True):
         except ValueError as exc:
             entry["reason"] = str(exc)
     return table
+
+
+def probe(config, policy, seed, ambient):
+    samples, streams = {}, []
+    for i, setting in enumerate(grid(policy)):
+        streams.append(100*seed + 20 + i)
+        sensor = HeaterReadout(configured(config, setting), streams[-1])
+        pulses = [sensor.sample_bias(ambient, window_valid=True)
+                  for _ in range(config.delay_samples + policy["count"])]
+        samples[setting] = [s.code if s.valid else None for s in pulses[config.delay_samples:]]
+    duration = len(samples)*len(pulses)*policy["pulse_s"]
+    power = config.excitation_v**2 / (config.divider_reference_ohm + sensor.resistance(ambient))
+    return samples, dict(streams=streams, duration_s=duration, energy_j=duration*power,
+                         discarded_per_setting=config.delay_samples, pulses_per_setting=len(pulses))
+
+
+def choose(samples):
+    eligible = [k for k, codes in samples.items()
+                if len(codes) == 16 and all(type(c) is int and 128 <= c <= 1536 for c in codes)]
+    return min(eligible, key=lambda k: (-k[0], abs(sum(samples[k])-16*832), k[1]), default=None)

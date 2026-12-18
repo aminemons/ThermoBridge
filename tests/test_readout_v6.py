@@ -40,3 +40,32 @@ def test_factory():
     with pytest.raises(ValueError):
         fit_entry([1], [20]*16)
 
+from src.sensing.ranging import choose
+
+def test_order():
+    data = {(400,8000):[832]*16, (800,8600):[833]*16, (800,8400):[831]*16}
+    assert choose(data) == (800,8400)
+    assert choose(dict(reversed(list(data.items())))) == (800,8400)
+
+@pytest.mark.parametrize("bad", [None,0,127,1537,4095])
+def test_inhibit(bad):
+    assert choose({(600,8400):[832]*15+[bad]}) is None
+
+from src.sensing.ranging import probe
+
+
+def test_bias_isolation():
+    assert choose({FIXED:[128,1536]*8}) == FIXED
+    sensor = HeaterReadout(CFG)
+    for _ in range(4):
+        assert not sensor.sample_bias(25, window_valid=False).valid
+        assert not sensor.sample(25, 0).valid
+    cfg = replace(CFG,noise_rms_v=.001)
+    control = HeaterReadout(cfg, 9)
+    samples, info = probe(cfg, POLICY, 9, 25)
+    assert info["duration_s"] == pytest.approx(.162)
+    assert all(len(codes)==16 and None not in codes for codes in samples.values())
+    assert samples == probe(cfg, POLICY, 9, 25)[0]
+    fresh = HeaterReadout(cfg, 9)
+    for _ in range(20):
+        assert fresh.sample(25, 1).code == control.sample(25, 1).code
