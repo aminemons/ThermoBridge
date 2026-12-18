@@ -1,0 +1,12 @@
+{
+  "protocol_sha256": "ddbc4d643151bdfca59ba53093c0f7a560b3ab5a57c7c2951e1fe2ac4e76da3a",
+  "grid_sha256": "88e3ea92eb07b8a1ec24144932cbb9516078778f115ffd73cafab10fa15a246a",
+  "controller": {
+    "kp_q14": 1152,
+    "ki_per_sample_q14": 48,
+    "calibration_c": [
+      45,
+      70
+    ]
+  }
+}
