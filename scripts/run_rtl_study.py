@@ -21,6 +21,8 @@ def run_trial(case, coefficients, label, protocol_path, output):
         "--ki-q14", str(coefficients["ki_per_sample_q14"]),
         "--calibration-c", *map(str, calibration),
     ]
+    if "arm" in coefficients:
+        arguments.extend(["--arm", coefficients["arm"]])
     if "heater_v" in coefficients:
         arguments.extend(["--heater-v", str(coefficients["heater_v"])])
     name = (

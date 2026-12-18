@@ -106,7 +106,14 @@ class HeaterReadout:
 
     def sample(self, temperature_c: float, duty: float, *, window_valid: bool = True) -> ReadoutSample:
         c = self.config
-        observable = window_valid and duty >= c.window_min_duty
+        return self._convert(temperature_c, window_valid and duty >= c.window_min_duty)
+
+    def sample_bias(self, temperature_c: float, *, window_valid: bool) -> ReadoutSample:
+        """Independent divider pulse with heater drive inhibited."""
+        return self._convert(temperature_c, window_valid)
+
+    def _convert(self, temperature_c: float, observable: bool) -> ReadoutSample:
+        c = self.config
         if observable:
             v = self.voltage(temperature_c)
             code = self._encode(v)
