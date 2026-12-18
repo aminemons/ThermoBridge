@@ -6,8 +6,6 @@
 
 [Two-column article](reports/thermobridge_article.pdf) · [Reproduction guide](docs/REPRODUCE.md) · [Contributor guide](docs/CONTRIBUTOR_QUICKSTART.md) · [Revision review](docs/REVIEW_20261109.md)
 
-[V6 readout study](reports/rtl_study_v6.md) · [PDF](reports/rtl_study_v6.pdf) · [All 320 trials](reports/rtl_study_v6.csv)
-
 ## Abstract
 
 Microhotplate control couples temperature-dependent electrical heating, spatial thermal nonuniformity, sampled resistance readout and finite-precision feedback. This work connects a two-dimensional thin-film finite-volume model, a positive-parameter thermal network and a synthesizable feedforward-plus-PI controller. Numerical validation includes analytical resistance, conservation, mesh refinement and independent pulse tests. A geometry study evaluates 27 geometries at three operating points and reserves nine whole geometries for surrogate testing. Actual RTL feedback experiments identify integral quantization and heating-rate effects. Joint gain and calibration selection at a 0.15 V heater supply leaves tracking errors above the objective in several cases. A prospective operating-point study holds the selected controller fixed and compares 0.15 V with 0.18 V on six fresh paired cases. At 0.18 V, hold-window RMSE spans 1.675–1.777 °C and worst hold overshoot is 1.297 °C. Peak heater power rises by 44%. An independent spatial pulse at the higher supply gives 0.128 °C compact-model RMS error and 0.324% time-step sensitivity. The routed SKY130 core passes the installed physical checks, with 10 MHz timing conditional on a 15 ns ADC arrival budget. The study uses assumed membrane properties and an ideal external sensing front end.
