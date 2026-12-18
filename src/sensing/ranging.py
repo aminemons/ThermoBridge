@@ -1,0 +1,46 @@
+"""Factory and ambient observations for the behavioral v6 front end."""
+from dataclasses import replace
+from itertools import product
+
+from src.sensing.calibration import calibration_coefficients
+from src.sensing.readout import HeaterReadout
+
+FIXED = (800, 8600)
+BATHS = (45, 70)
+
+
+def fit_entry(low, high):
+    for codes in (low, high):
+        if len(codes) != 16 or any(type(x) is not int or not 0 < x < 4095 for x in codes):
+            raise ValueError("missing, invalid or clipped conversion")
+    return calibration_coefficients(round(sum(low)/16), round(sum(high)/16), *BATHS)
+
+
+def configured(config, setting):
+    gain, uv = setting
+    return replace(config, front_end_gain=gain, front_end_reference_v=uv / 1e6)
+
+
+def grid(policy):
+    return product(policy["gains"], policy["references_uv"])
+
+
+def characterize(config, policy, seed, programmable=True):
+    table = {}
+    for i, setting in enumerate(grid(policy)):
+        if not programmable and setting != FIXED:
+            continue
+        entry = table[setting] = {"codes": [], "seeds": []}
+        for j, temp in enumerate(BATHS):
+            stream = 100*seed + 2*i + j
+            sensor = HeaterReadout(configured(config, setting), stream)
+            entry["seeds"].append(stream)
+            for _ in range(config.delay_samples):
+                sensor.sample(temp, 1)
+            samples = [sensor.sample(temp, 1) for _ in range(policy["count"])]
+            entry["codes"].append([s.code if s.valid else None for s in samples])
+        try:
+            entry["registers"] = list(fit_entry(*entry["codes"]))
+        except ValueError as exc:
+            entry["reason"] = str(exc)
+    return table
