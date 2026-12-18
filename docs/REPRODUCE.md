@@ -84,6 +84,21 @@ python scripts/plot_rtl_robustness.py
 
 The first target runs the fixed controller at both heater supplies and writes a new evidence bundle under `results/rtl_study/`. It updates the JSON report pointer only after recording every case. The verification target audits the indexed archive and recomputes its per-case gates. The plot script uses the report environment. See the [study report](../reports/rtl_study_v5.md) and the [complete experiment table](../reports/rtl_study_v5.csv).
 
+## Frozen v6 readout study
+
+Use Python 3.12 with the host requirements. Audit the published data without a simulator using `make verify-readout`. For a fresh run, use a clean checkout with Icarus and cocotb. Keep the original bundle in Git so the new results can be compared with it.
+
+```bash
+make test-readout test-physics test-rtl verify-robustness
+make study-readout verify-readout
+python scripts/render_readout.py
+```
+
+The runner checks the digest of [the fixed protocol](../configs/rtl_study_v6.json). It starts four simulator processes by default. To resume an interrupted run at the same commit, use `python scripts/run_rtl_readout.py --resume --workers 4`. Failed attempts and complete slot markers live in `build/readout/<commit>/<case>/<mV>/<arm>/`. Each simulator owns a separate `results/raw/experiments/rtl6-*/` directory. A cache hash mismatch stops reuse. Use a fresh run to regenerate damaged evidence.
+
+The [archive](../reports/rtl_study_v6_raw.zip) contains the trace, metrics, startup conversions, manifest and logs under each case, supply in mV and arm. [JSON](../reports/rtl_study_v6.json) records the source revision, archive hash and paired summaries. The [CSV](../reports/rtl_study_v6.csv) retains every trial. Use the report environment for the last command. It regenerates the profile figure from the CSV and typesets the [Markdown](../reports/rtl_study_v6.md) into a [PDF](../reports/rtl_study_v6.pdf). Review the text against any new results before publishing.
+
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.

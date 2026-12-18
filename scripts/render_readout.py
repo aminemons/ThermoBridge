@@ -108,7 +108,9 @@ def profile_plot():
                 )
     fig.subplots_adjust(0, 0, 1, 1)
     matplotlib.rcParams["svg.hashsalt"] = "v6"
-    fig.savefig(BASE.with_name(BASE.name + "_figure.svg"), metadata={"Date": None})
+    svg = BASE.with_name(BASE.name + "_figure.svg")
+    fig.savefig(svg, metadata={"Date": None})
+    svg.write_text(re.sub(r"[ \t]+$", "", svg.read_text(), flags=re.MULTILINE))
     image = io.BytesIO()
     fig.savefig(image, format="png", dpi=240)
     image.seek(0)
