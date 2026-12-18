@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--protocol', type=Path, default=ROOT/'configs/rtl_study_v2.json')
     parser.add_argument('--calibration-c', type=float, nargs=2, metavar=('LOW', 'HIGH'))
     parser.add_argument('--heater-v', type=float)
-    parser.add_argument("--arm", choices=("C1","C2","C3","C4","baseline","tuned"))
+    parser.add_argument("--arm", choices=("C1","C2","C3","C4","baseline","tuned","predictor"))
     args=parser.parse_args();started=datetime.now(timezone.utc)
     run_prefix = 'rtl-'
     extra={'PYTHONPATH':str(ROOT)+os.pathsep+str(ROOT/'tb')}
@@ -30,8 +30,15 @@ def main():
         suffix = protocol['protocol'].rsplit('-', 1)[-1]
         run_prefix = {'v3':'rtl3-', 'v4':'rtl4-', 'v5':'rtl5-'}.get(suffix, 'rtl2-')
     extra['THERMO_RTL_READOUT'] = 'null'
-    if args.case and protocol['protocol'] in ('thermobridge-readout-v6','thermobridge-pi-v7'):
+    if args.case and protocol['protocol'] in ('thermobridge-readout-v6','thermobridge-pi-v7','thermobridge-predictor-v8'):
         fixed = protocol['fixed_controller']
+        if suffix == 'v8':
+            from scripts.run_rtl_predictor import variant, DIGEST
+            from scripts.run_manifest import sha256_file
+            if sha256_file(path)!=DIGEST:
+                parser.error("modified v8 protocol")
+            inputs.extend([ROOT/'scripts/run_rtl_predictor.py', ROOT/'src/control/predictor.py',
+                           ROOT/'rtl/v8_feedback.svh', ROOT/'rtl/delay_predictor.sv'])
         if suffix == 'v7':
             from scripts.tune_pi import controller, LOCK, DIGEST
             from scripts.run_manifest import sha256_file
@@ -43,12 +50,12 @@ def main():
                 or args.kp_q14 != fixed['kp_q14'] or args.ki_q14 != fixed['ki_per_sample_q14']
                 or args.calibration_c != fixed['calibration_c']):
             parser.error("study needs a frozen arm, supply and controller")
-        run_prefix = 'rtl7-' if suffix == 'v7' else 'rtl6-'
+        run_prefix = 'rtl'+suffix[1:]+'-'
         extra['THERMO_RTL_READOUT'] = json.dumps(dict(
             label=args.arm, arm=protocol['arms'][args.arm], policy=protocol['policy']))
         inputs.extend([ROOT/'src/sensing/ranging.py', ROOT/'scripts/run_rtl_study.py'])
     elif args.arm:
-        parser.error("--arm requires v6 or v7")
+        parser.error("--arm requires a readout protocol")
     if args.calibration_c is not None:
         low, high = args.calibration_c
         if not 20 <= low < high <= 350:
@@ -63,7 +70,11 @@ def main():
     for name,value in [('THERMO_RTL_KP_Q14',args.kp_q14),('THERMO_RTL_KI_Q14',args.ki_q14)]:
         if value is not None:extra[name]=str(value)
     runner=get_runner('icarus');build=ROOT/'build/rtl-experiment'/run_id
-    runner.build(sources=[ROOT/'rtl/thermobridge_top.sv'],hdl_toplevel='thermobridge_top',build_dir=build,parameters={'CONTROL_DIV':32},always=True)
+    sources = [ROOT/'rtl/thermobridge_top.sv']
+    if args.arm == "predictor":
+        sources = [ROOT/'rtl/delay_predictor.sv', variant(build,case['delay_samples'])]
+        inputs.append(sources[-1])
+    runner.build(sources=sources,hdl_toplevel='thermobridge_top',build_dir=build,parameters={'CONTROL_DIV':32},always=True)
     result_xml = runner.test(hdl_toplevel='thermobridge_top',test_module='tb.test_experiment_bridge',test_dir=build,build_dir=build,extra_env=extra)
     xml=ET.parse(result_xml).getroot()
     if not xml.findall('.//testcase') or xml.findall('.//failure') or xml.findall('.//error'):
@@ -71,6 +82,10 @@ def main():
     out=ROOT/'results/raw/experiments'/run_id
     if not all((out/name).is_file() for name in ['trace.csv','metrics.json']):
         raise SystemExit('This invocation did not produce required experiment outputs.')
+    if args.arm == "predictor":
+        metrics = json.loads((out/'metrics.json').read_text())
+        metrics['feedback_q6'] = [int(v) for v in (build/'v8_feedback.txt').read_text().splitlines()]
+        (out/'metrics.json').write_text(json.dumps(metrics,allow_nan=False,indent=2)+'\n')
     log=out/'run.log';log.write_text('Icarus/cocotb passed. RTL duty drives the RC plant; nonlinear ADC supplies feedback. CONTROL_DIV=32 accelerates the declared 1 ms plant interval.\n')
     write_manifest(out/'manifest.json',run_id=run_id,command=[sys.executable,'scripts/run_rtl_experiment.py',*sys.argv[1:]],input_paths=inputs,seed=json.loads((out/'metrics.json').read_text())['seed'],started=started,status='complete',output_paths=[out/'trace.csv',out/'metrics.json',log]+([out/'startup.json'] if args.arm else []),extra={
         'simulation_kind':'Actual RTL-in-loop; accelerated control divider32',

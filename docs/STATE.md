@@ -1,6 +1,11 @@
 # ThermoBridge checkpoint
 
-18 December 2026. Frozen v7 robust PI study completed.
+18 December 2026. V8 delay compensation verified in simulation.
+
+- [Report](../reports/rtl_study_v8.md), [all trials](../reports/rtl_study_v8.csv) and [commands](REPRODUCE.md#v8-lightweight-delay-predictor). On the v8 schedule the separate predictor variant at `bbeb61e` passed 40/40 at 0.18 V versus 34/40 for v7 gains alone. Both passed 13/40 at 0.15 V. The original routed RTL and release gates are unchanged.
+- Next, test uncertainty in the assumed delay and conversion gain, verify SKY130A timing and area of the variant, and quantify the heating-rate limit at 0.15 V. The generic cell comparison does not establish physical closure.
+
+## Previous checkpoint, v7 robust PI study
 
 - [V7 report](../reports/rtl_study_v7.md), [all 204 trials](../reports/rtl_study_v7.csv) and [reproduction commands](REPRODUCE.md#frozen-v7-robust-pi-tuning). The training-only search selected Q14 gains 1152 and 48 per sample. Source `17b1fee` verified 35/40 versus 29/40 at 0.18 V and 14/40 versus 13/40 at 0.15 V on the v7 schedule. No baseline passes were lost.
 - Carry those gains into the next experiment. At 0.18 V the five residual failures all passed with shorter latency. Compare a lightweight predictor at three samples against the unchanged delayed loop and a one-sample reference on fresh cases. At 0.15 V quantify available heating power and tracking limits separately. Neither supply is fully qualified.

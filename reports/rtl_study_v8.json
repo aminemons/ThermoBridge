@@ -1,0 +1,52 @@
+{
+  "revision": "bbeb61eeee0d46397f3cd511ca67cb60f1b1069a",
+  "sha256": "0cd8fb28e75037f42189f733e785bd3184f2668a5082d504a376786d4df0294e",
+  "summary": {
+    "150": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 40,
+      "n": 40,
+      "delay": {
+        "baseline": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 11,
+          "n": 11
+        },
+        "predictor": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 11,
+          "n": 11
+        }
+      },
+      "baseline": 13,
+      "predictor": 13,
+      "new_faults": []
+    },
+    "180": {
+      "wins": 6,
+      "losses": 0,
+      "ties": 34,
+      "n": 40,
+      "delay": {
+        "baseline": {
+          "wins": 6,
+          "losses": 0,
+          "ties": 5,
+          "n": 11
+        },
+        "predictor": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 11,
+          "n": 11
+        }
+      },
+      "baseline": 34,
+      "predictor": 40,
+      "new_faults": []
+    }
+  }
+}

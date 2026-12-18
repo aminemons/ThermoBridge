@@ -1,0 +1,128 @@
+{
+  "fixed_controller": {
+    "kp_q14": 1152,
+    "ki_per_sample_q14": 48,
+    "calibration_c": [
+      45,
+      70
+    ]
+  },
+  "policy": {
+    "gains": [
+      400,
+      600,
+      800
+    ],
+    "references_uv": [
+      8000,
+      8400,
+      8600
+    ],
+    "window": [
+      128,
+      1536
+    ],
+    "center": 832,
+    "count": 16,
+    "pulse_s": 0.001,
+    "order": "ascending gain then reference, highest eligible gain then nearest center then lowest reference",
+    "bias": "independent valid divider window at ambient, heater inhibited",
+    "streams": "control seed, factory 100*seed+2*i+j, probe 100*seed+20+i, zero-based setting i and bath j"
+  },
+  "heater_supplies_v": [
+    0.15,
+    0.18
+  ],
+  "robustness": {
+    "settling_band_c": 2.0,
+    "settling_dwell_samples": 10
+  },
+  "engineering_limits": {
+    "hold_rmse_c": 2.0,
+    "hold_overshoot_c": 5.0,
+    "powered_fault_count": 0
+  },
+  "phase_samples": [
+    106,
+    53,
+    79
+  ],
+  "protocol": "thermobridge-predictor-v8",
+  "frozen_date": "2026-12-18",
+  "arms": {
+    "baseline": {
+      "individual": true,
+      "programmable": true
+    },
+    "predictor": {
+      "individual": true,
+      "programmable": true
+    }
+  },
+  "adopt": "More primary passes without any losses or new faults and recovery of all three-sample failures at 180 mV. Exclude matched controls.",
+  "training": [],
+  "predictor": {
+    "delay_samples": [
+      1,
+      2,
+      3
+    ],
+    "target_delay": 1,
+    "limit_q6": 384,
+    "duty_gain": 1,
+    "prime_samples": 3
+  },
+  "evaluation": [
+    {"id":"p_eval_25010","scenario":"E01_nominal","seed":35010,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25020","scenario":"E02_cold_ambient","seed":35020,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25030","scenario":"E03_hot_ambient","seed":35030,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"p_eval_25031","scenario":"E03_hot_ambient","seed":35031,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"p_eval_25032","scenario":"E03_hot_ambient","seed":35032,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"p_eval_25033","scenario":"E03_hot_ambient","seed":35033,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"p_eval_25034","scenario":"E03_hot_ambient","seed":35034,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"p_eval_25040","scenario":"E04_low_Rth","seed":35040,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":0.8,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25050","scenario":"E05_high_Rth","seed":35050,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.2,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25060","scenario":"E06_low_Cth","seed":35060,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":0.8,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25070","scenario":"E07_high_Cth","seed":35070,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.2,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25080","scenario":"E08_low_Rheater","seed":35080,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":0.9,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25090","scenario":"E09_high_Rheater","seed":35090,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.1,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25100","scenario":"E10_low_TCR","seed":35100,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":0.8,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25110","scenario":"E11_high_TCR","seed":35110,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.2,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25120","scenario":"E12_gain_minus","seed":35120,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":-0.02,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25130","scenario":"E13_gain_plus","seed":35130,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.02,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25140","scenario":"E14_offset_minus","seed":35140,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":-0.003,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25150","scenario":"E15_offset_plus","seed":35150,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0.003,"noise_rms_v":0,"delay_samples":1},
+    {"id":"p_eval_25160","scenario":"E16_noisy","seed":35160,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"p_eval_25161","scenario":"E16_noisy","seed":35161,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"p_eval_25162","scenario":"E16_noisy","seed":35162,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"p_eval_25163","scenario":"E16_noisy","seed":35163,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"p_eval_25164","scenario":"E16_noisy","seed":35164,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"p_eval_25170","scenario":"E17_two_sample_delay","seed":35170,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":2},
+    {"id":"p_eval_25180","scenario":"E18_combined_A","seed":35180,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"p_eval_25181","scenario":"E18_combined_A","seed":35181,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"p_eval_25182","scenario":"E18_combined_A","seed":35182,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"p_eval_25183","scenario":"E18_combined_A","seed":35183,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"p_eval_25184","scenario":"E18_combined_A","seed":35184,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"p_eval_25190","scenario":"E19_combined_B","seed":35190,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"p_eval_25191","scenario":"E19_combined_B","seed":35191,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"p_eval_25192","scenario":"E19_combined_B","seed":35192,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"p_eval_25193","scenario":"E19_combined_B","seed":35193,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"p_eval_25194","scenario":"E19_combined_B","seed":35194,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"p_eval_25200","scenario":"E20_combined_C","seed":35200,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"p_eval_25201","scenario":"E20_combined_C","seed":35201,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"p_eval_25202","scenario":"E20_combined_C","seed":35202,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"p_eval_25203","scenario":"E20_combined_C","seed":35203,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"p_eval_25204","scenario":"E20_combined_C","seed":35204,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"p_eval_25170_delay1","scenario":"E17_two_sample_delay","seed":35170,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1,"matched":"p_eval_25170"},
+    {"id":"p_eval_25180_delay1","scenario":"E18_combined_A","seed":35180,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":1,"matched":"p_eval_25180"},
+    {"id":"p_eval_25181_delay1","scenario":"E18_combined_A","seed":35181,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":1,"matched":"p_eval_25181"},
+    {"id":"p_eval_25182_delay1","scenario":"E18_combined_A","seed":35182,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":1,"matched":"p_eval_25182"},
+    {"id":"p_eval_25183_delay1","scenario":"E18_combined_A","seed":35183,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":1,"matched":"p_eval_25183"},
+    {"id":"p_eval_25184_delay1","scenario":"E18_combined_A","seed":35184,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":1,"matched":"p_eval_25184"},
+    {"id":"p_eval_25200_delay1","scenario":"E20_combined_C","seed":35200,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":1,"matched":"p_eval_25200"},
+    {"id":"p_eval_25201_delay1","scenario":"E20_combined_C","seed":35201,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":1,"matched":"p_eval_25201"},
+    {"id":"p_eval_25202_delay1","scenario":"E20_combined_C","seed":35202,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":1,"matched":"p_eval_25202"},
+    {"id":"p_eval_25203_delay1","scenario":"E20_combined_C","seed":35203,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":1,"matched":"p_eval_25203"},
+    {"id":"p_eval_25204_delay1","scenario":"E20_combined_C","seed":35204,"initial_setpoint_c":53.5,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":1,"matched":"p_eval_25204"}
+  ]
+}

@@ -217,14 +217,32 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             )
         replay_cycle(trace, case, mv, device, decision["setting"])
         verify_trace(trace, m, p["robustness"])
-        if p["protocol"] == "thermobridge-pi-v7":
+        if p["protocol"] in ("thermobridge-pi-v7", "thermobridge-predictor-v8"):
             from scripts.run_rtl_pi import check_duty
 
             require(
                 m["protocol"] == p["protocol"] and not m["training_only"],
                 "evaluation protocol",
             )
-            check_duty(trace, decision["registers"], gains(p, arm))
+            if arm == "predictor":
+                from scripts.run_rtl_predictor import check_feedback, verify_top
+
+                verify_top(
+                    manifest["input_sha256"][
+                        f"build/rtl-experiment/{m['run_id']}/thermobridge_v8.sv"
+                    ],
+                    case["delay_samples"],
+                )
+
+                check_feedback(
+                    trace,
+                    decision["registers"],
+                    gains(p, arm),
+                    case["delay_samples"],
+                    m["feedback_q6"],
+                )
+            else:
+                check_duty(trace, decision["registers"], gains(p, arm))
         checks = gates(m, p["engineering_limits"])
     else:
         require(
@@ -252,7 +270,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 "matched": case.get("matched"),
                 **{k: v for k, v in gains(p, arm).items() if k != "calibration_c"},
             }
-            if p["protocol"] == "thermobridge-pi-v7"
+            if p["protocol"] in ("thermobridge-pi-v7", "thermobridge-predictor-v8")
             else {}
         ),
         "case": cid,
@@ -358,6 +376,15 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
         for k in slots(p):
             data = {f: z.read(folder(k) + f) for f in FILES}
             rows.append(audit(k, p, data, index["revision"], protocol_file))
+            if (
+                k[2] == "predictor"
+                and json.loads(data["metrics.json"])["case"]["delay_samples"] == 1
+            ):
+                require(
+                    data["trace.csv"]
+                    == z.read(folder((*k[:2], "baseline")) + "trace.csv"),
+                    "one-sample bypass",
+                )
     check_keys([(r["case"], r["mv"], r["arm"]) for r in rows], p)
     require(len({r["run_id"] for r in rows}) == len(rows), "duplicate runs")
     for case in p["evaluation"]:
@@ -404,7 +431,16 @@ def run(
         check=True,
     )
     root = (
-        ROOT / "build" / ("readout" if protocol_file == PROTOCOL else "pi") / revision
+        ROOT
+        / "build"
+        / (
+            "readout"
+            if protocol_file == PROTOCOL
+            else "pi"
+            if protocol_file.stem == "rtl_study_v7"
+            else "predictor"
+        )
+        / revision
     )
     root.mkdir(parents=True, exist_ok=True)
 
