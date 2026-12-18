@@ -28,3 +28,39 @@ def test_training_only():
     assert len(result["scores"]) == 2
     assert result["winner"]["kp_q14"] == result["scores"][0]["kp"]
     assert all(len(s["metrics"]) == 24 for s in result["scores"])
+
+
+def test_changed_duty():
+    import pytest
+
+    from scripts.run_rtl_pi import check_duty
+
+    row = {
+        "sample_valid": "1",
+        "adc_code": "1000",
+        "setpoint_c": "53",
+        "fault_cause": "0",
+        "duty_q8": "255",
+    }
+    with pytest.raises(ValueError, match="duty"):
+        check_duty([row], [26000, 1000], {"kp_q14": 1152, "ki_per_sample_q14": 48})
+
+
+def test_exclude_control():
+    from scripts.run_rtl_pi import summarize_pi
+
+    rows = [
+        {
+            "mv": 180,
+            "arm": a,
+            "case": c,
+            "matched": match,
+            "passed": (a == "tuned" or bool(match)),
+            "faults": 0,
+        }
+        for a in ("baseline", "tuned")
+        for c, match in [("primary", None), ("short", "primary")]
+    ]
+    stats = summarize_pi(rows)["180"]
+    assert stats["n"] == stats["wins"] == 1
+    assert stats["delay"]["baseline"]["wins"] == 1

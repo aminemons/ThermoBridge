@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--protocol', type=Path, default=ROOT/'configs/rtl_study_v2.json')
     parser.add_argument('--calibration-c', type=float, nargs=2, metavar=('LOW', 'HIGH'))
     parser.add_argument('--heater-v', type=float)
-    parser.add_argument("--arm", choices=("C1","C2","C3","C4"))
+    parser.add_argument("--arm", choices=("C1","C2","C3","C4","baseline","tuned"))
     args=parser.parse_args();started=datetime.now(timezone.utc)
     run_prefix = 'rtl-'
     extra={'PYTHONPATH':str(ROOT)+os.pathsep+str(ROOT/'tb')}
@@ -30,18 +30,25 @@ def main():
         suffix = protocol['protocol'].rsplit('-', 1)[-1]
         run_prefix = {'v3':'rtl3-', 'v4':'rtl4-', 'v5':'rtl5-'}.get(suffix, 'rtl2-')
     extra['THERMO_RTL_READOUT'] = 'null'
-    if args.case and protocol['protocol'] == 'thermobridge-readout-v6':
+    if args.case and protocol['protocol'] in ('thermobridge-readout-v6','thermobridge-pi-v7'):
         fixed = protocol['fixed_controller']
+        if suffix == 'v7':
+            from scripts.tune_pi import controller, LOCK, DIGEST
+            from scripts.run_manifest import sha256_file
+            if sha256_file(path)!=DIGEST or case in protocol['training']:
+                parser.error("v7 requires a frozen evaluation case")
+            fixed = controller(protocol, args.arm)
+            inputs.extend([LOCK, ROOT/'scripts/tune_pi.py', ROOT/'src/control/fixed_point.py'])
         if (args.arm not in protocol['arms'] or args.heater_v not in protocol['heater_supplies_v']
                 or args.kp_q14 != fixed['kp_q14'] or args.ki_q14 != fixed['ki_per_sample_q14']
                 or args.calibration_c != fixed['calibration_c']):
-            parser.error("v6 needs a frozen arm, supply and controller")
-        run_prefix = 'rtl6-'
+            parser.error("study needs a frozen arm, supply and controller")
+        run_prefix = 'rtl7-' if suffix == 'v7' else 'rtl6-'
         extra['THERMO_RTL_READOUT'] = json.dumps(dict(
             label=args.arm, arm=protocol['arms'][args.arm], policy=protocol['policy']))
         inputs.extend([ROOT/'src/sensing/ranging.py', ROOT/'scripts/run_rtl_study.py'])
     elif args.arm:
-        parser.error("--arm requires v6")
+        parser.error("--arm requires v6 or v7")
     if args.calibration_c is not None:
         low, high = args.calibration_c
         if not 20 <= low < high <= 350:

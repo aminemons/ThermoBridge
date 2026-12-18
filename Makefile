@@ -39,3 +39,11 @@ study-readout:
 	$(PYTHON) scripts/run_rtl_readout.py --run
 verify-readout:
 	$(PYTHON) scripts/run_rtl_readout.py --verify
+
+.PHONY: test-pi study-pi verify-pi
+test-pi:
+	$(PYTHON) -m pytest -q tests/test_pi_v7.py
+study-pi:
+	$(PYTHON) scripts/run_rtl_pi.py --run
+verify-pi:
+	$(PYTHON) scripts/run_rtl_pi.py --verify

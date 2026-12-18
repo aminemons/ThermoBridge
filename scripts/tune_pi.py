@@ -9,11 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.run_rtl_readout import BASE, model_configs
 from scripts.run_manifest import sha256_file
+from scripts.run_rtl_readout import BASE, model_configs
 from src.control.fixed_point import PIState, calibrate, feedforward_q8
 from src.physics.rc import ThermalRC
-from src.sensing.ranging import startup, configured
+from src.sensing.ranging import configured, startup
 from src.sensing.readout import HeaterReadout
 
 PROTOCOL = ROOT / "configs/rtl_study_v7.json"
@@ -106,6 +106,19 @@ def tune(p):
         "columns": ["case", "supply_v", "rmse_c", "overshoot_c", "fault", "settled"],
         "scores": scores,
     }
+
+
+def controller(p, arm):
+    if (
+        sha256_file(LOCK)
+        != "235e02a76bc9744a4f723aafa5df8971fcd57dca0cbb0e1dd1db63e7199b50d8"
+    ):
+        raise ValueError("modified v7 selection")
+    return (
+        json.loads(LOCK.read_text())["controller"]
+        if arm == "tuned"
+        else p["fixed_controller"]
+    )
 
 
 def train(check):

@@ -21,3 +21,4 @@ graphify-out/
 
 # Per-invocation v6 outputs are bundled in the audited evidence archive.
 results/raw/experiments/rtl6-*/
+results/raw/experiments/rtl7-*/
