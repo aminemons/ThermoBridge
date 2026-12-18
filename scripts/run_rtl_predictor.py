@@ -1,6 +1,7 @@
 """Generate the experimental top, replay RTL feedback and run the v8 matrix."""
 
 import argparse
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ REPORT = ROOT / "reports/rtl_study_v8.json"
 DIGEST = "48d7570af3b498f8d5f3c1f87a72698656ba40b6bc3176f6ef6642179b30f8b3"
 
 
-def variant(build, delay):
+def variant_source(delay):
     require(delay in (1, 2, 3), "unsupported sample delay")
     original = ROOT / "rtl/thermobridge_top.sv"
     require(
@@ -31,13 +32,22 @@ def variant(build, delay):
     operand = "$signed({calibrated_temp[15], calibrated_temp})"
     require(source.count(anchor) == source.count(operand) == 1, "PI insertion point")
     hook = (ROOT / "rtl/v8_feedback.svh").read_text().replace("V8_DELAY", str(delay))
+    return source.replace(anchor, hook + anchor).replace(
+        operand, "$signed({feedback_q6[15], feedback_q6})"
+    )
+
+
+def verify_top(expected, delay):
+    require(
+        hashlib.sha256(variant_source(delay).encode()).hexdigest() == expected,
+        "experimental top digest",
+    )
+
+
+def variant(build, delay):
     build.mkdir(parents=True, exist_ok=True)
     top = build / "thermobridge_v8.sv"
-    top.write_text(
-        source.replace(anchor, hook + anchor).replace(
-            operand, "$signed({feedback_q6[15], feedback_q6})"
-        )
-    )
+    top.write_text(variant_source(delay))
     return top
 
 
@@ -88,12 +98,13 @@ if __name__ == "__main__":
     for name in ("run", "resume", "verify"):
         mode.add_argument("--" + name, action="store_true")
     parser.add_argument("--workers", type=int, choices=range(1, 9), default=4)
-    parser.add_argument("--emit-top", type=Path)
+    mode.add_argument("--emit-top", type=Path)
+    parser.add_argument("--delay", choices=(1, 2, 3), type=int, default=3)
     args = parser.parse_args()
     os.chdir(ROOT)
     if args.emit_top:
-        variant(args.emit_top, 3)
-    if args.verify:
+        print(variant(args.emit_top, args.delay))
+    elif args.verify:
         verify(REPORT, PROTOCOL, DIGEST, summary)
     else:
         run(args.resume, args.workers, REPORT, PROTOCOL, DIGEST, summary)

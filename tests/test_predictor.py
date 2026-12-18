@@ -110,3 +110,35 @@ def test_feedback_replay():
         check_feedback(
             [row], [16384, 0], {"kp_q14": 1152, "ki_per_sample_q14": 48}, 3, [1601]
         )
+
+
+def test_raw_trips(tmp_path):
+    from scripts.run_rtl_predictor import variant
+
+    top = variant(tmp_path, 3)
+    subprocess.run(
+        [
+            "iverilog",
+            "-g2012",
+            "-DSYNTHESIS",
+            "-s",
+            "fault_bench",
+            "-o",
+            tmp_path / "faults",
+            "rtl/delay_predictor.sv",
+            top,
+            "tb/predictor_faults.sv",
+        ],
+        check=True,
+    )
+    subprocess.run(["vvp", "faults"], cwd=tmp_path, check=True, timeout=10)
+
+
+def test_top_digest(tmp_path):
+    from scripts.run_manifest import sha256_file
+    from scripts.run_rtl_predictor import variant, verify_top
+
+    digest = sha256_file(variant(tmp_path, 3))
+    verify_top(digest, 3)
+    with pytest.raises(ValueError, match="top"):
+        verify_top(digest, 2)

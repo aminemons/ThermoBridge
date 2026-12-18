@@ -225,7 +225,14 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 "evaluation protocol",
             )
             if arm == "predictor":
-                from scripts.run_rtl_predictor import check_feedback
+                from scripts.run_rtl_predictor import check_feedback, verify_top
+
+                verify_top(
+                    manifest["input_sha256"][
+                        f"build/rtl-experiment/{m['run_id']}/thermobridge_v8.sv"
+                    ],
+                    case["delay_samples"],
+                )
 
                 check_feedback(
                     trace,

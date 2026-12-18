@@ -114,6 +114,22 @@ Verification recomputes all 3,168 development trials and checks the 204 archived
 The [CSV](../reports/rtl_study_v7.csv) identifies each run. The [index](../reports/rtl_study_v7.json) records paired counts and the [ZIP](../reports/rtl_study_v7_raw.zip) holds traces, logs, manifests and startup records. Use `python scripts/render_pi.py` in the report environment to draw the figure and render the [report](../reports/rtl_study_v7.md) as a [PDF](../reports/rtl_study_v7.pdf).
 
 
+## V8 lightweight delay predictor
+
+The [protocol](../configs/rtl_study_v8.json) fixes the v7 gains, C4 front end, both supplies and the evaluation schedule. Run from the project root with the host toolchain.
+
+```bash
+make test-predictor verify-predictor
+python scripts/run_rtl_predictor.py --emit-top build/v8-preview --delay 3
+```
+
+The second command generates a separate top from the hash-pinned release RTL and [feedback hook](../rtl/v8_feedback.svh). Compile it with [delay_predictor.sv](../rtl/delay_predictor.sv) and define SYNTHESIS to omit simulator logging. The supported delay values are 1, 2 and 3. Run `bash scripts/synth_predictor.sh` for a generic flattened logic comparison with the local IIC-OSIC Docker image. Its ID and Yosys output are in the [synthesis log](../reports/rtl_study_v8_synth.log.gz).
+
+To regenerate the [RTL archive](../reports/rtl_study_v8_raw.zip), [CSV](../reports/rtl_study_v8.csv) and [summary](../reports/rtl_study_v8.json), run `make study-predictor` from a clean checkout. The original command was `python scripts/run_rtl_predictor.py --run --workers 8`. Replace `--run` with `--resume` to resume at the same revision. Each metrics file in a predictor slot records feedback_q6 for accepted samples. The trace preserves measured telemetry. Rows with a matched identifier are delay controls.
+
+Use `python scripts/render_predictor.py` in the report environment to regenerate the SVG and render the [Markdown report](../reports/rtl_study_v8.md) as a [PDF](../reports/rtl_study_v8.pdf).
+
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.
