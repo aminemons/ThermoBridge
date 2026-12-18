@@ -18,3 +18,6 @@ tmp/
 tb/results.xml
 build-*.log
 graphify-out/
+
+# Per-invocation v6 outputs are bundled in the audited evidence archive.
+results/raw/experiments/rtl6-*/

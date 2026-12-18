@@ -78,6 +78,28 @@ async def rtl_ffpi_closed_loop_rc(dut):
     gain_q14, offset_q6 = calibration_coefficients(
         lo_code, hi_code, calibration_c[0], calibration_c[1]
     )
+    mode = json.loads(os.environ.get("THERMO_RTL_READOUT", "null"))
+    if mode:
+        from src.sensing.ranging import configured, startup
+        record = startup(readout.config, calibration.config, case, mode["arm"], mode["policy"])
+        (out/"startup.json").write_text(json.dumps(record, allow_nan=False))
+        choice = record["decision"]
+        common = dict(arm=mode["label"], status=choice["status"], seed=case["seed"],
+                      run_id=run_id, scenario_id=case["id"], heater_voltage_v=base["heater_v"])
+        if choice["status"] != "ready":
+            observations = []
+            for _ in range(32):
+                await Timer(100, unit="ns")
+                observations.append([int(dut.duty_q8.value), int(dut.pwm_out.value)])
+                assert observations[-1] == [0, 0]
+            (out/"trace.csv").write_text("t_s,phase,duty_q8,heater_power_w\n")
+            (out/"metrics.json").write_text(json.dumps(dict(
+                **common, interlock=observations, sample_count=0, energy_total_j=0,
+                rmse_hold_c=None, overshoot_hold_c=None, settling_time_after_step_s=None,
+                powered_fault_count=0)))
+            return
+        gain_q14, offset_q6 = choice["registers"]
+        readout = HeaterReadout(configured(readout.config, choice["setting"]), case["seed"])
     bridge = RTLPlantBridge(dut)
     await bridge.write(bridge.REG_CTRL, 5)  # enable + lookup feedforward
     await bridge.write(bridge.REG_SETPOINT, round(cycle["initial_setpoint_c"] * 64))
@@ -85,14 +107,18 @@ async def rtl_ffpi_closed_loop_rc(dut):
     await bridge.write(bridge.REG_ADC_GAIN, gain_q14)
     # Gains selected in the separate training-only Python campaign. Ki is
     # scaled by dt because RTL integrates once per accepted control sample.
-    tuning_paths=sorted((ROOT/"results/raw/experiments").glob("exp-*/training_tuning.json"))
-    if not tuning_paths:
-        raise RuntimeError("run the paired Python reference campaign first to select gains on training only")
-    selected=json.loads(tuning_paths[-1].read_text(encoding="utf-8"))["selected"]["ffpi"]
-    chosen=ROOT/'configs/rtl_tuned.json'
-    quantized=json.loads(chosen.read_text()) if chosen.exists() else {}
-    kp_q14=int(os.environ.get('THERMO_RTL_KP_Q14',quantized.get('kp_q14',round(selected['kp']*(1<<14)))))
-    ki_q14=int(os.environ.get('THERMO_RTL_KI_Q14',quantized.get('ki_per_sample_q14',round(selected['ki']*dt*(1<<14)))))
+    if mode:
+        kp_q14 = int(os.environ["THERMO_RTL_KP_Q14"])
+        ki_q14 = int(os.environ["THERMO_RTL_KI_Q14"])
+    else:
+        tuning_paths=sorted((ROOT/"results/raw/experiments").glob("exp-*/training_tuning.json"))
+        if not tuning_paths:
+            raise RuntimeError("run the paired Python reference campaign first to select gains on training only")
+        selected=json.loads(tuning_paths[-1].read_text(encoding="utf-8"))["selected"]["ffpi"]
+        chosen=ROOT/'configs/rtl_tuned.json'
+        quantized=json.loads(chosen.read_text()) if chosen.exists() else {}
+        kp_q14=int(os.environ.get('THERMO_RTL_KP_Q14',quantized.get('kp_q14',round(selected['kp']*(1<<14)))))
+        ki_q14=int(os.environ.get('THERMO_RTL_KI_Q14',quantized.get('ki_per_sample_q14',round(selected['ki']*dt*(1<<14)))))
     kp,ki=kp_q14/(1<<14),ki_q14/(1<<14)/dt
     await bridge.write(bridge.REG_KP, kp_q14)
     await bridge.write(bridge.REG_KI, ki_q14)
@@ -143,6 +169,9 @@ async def rtl_ffpi_closed_loop_rc(dut):
         elif result["fault_cause"]:
             powered_fault_latched = True
             assert int(dut.pwm_out.value) == 0
+        if mode:
+            assert int(dut.active_adc_gain.value) == gain_q14
+            assert dut.active_cal_offset.value.to_signed() == offset_q6
         previous_q8 = result["duty_q8"]
         powered = phase != "cooldown" and not powered_fault_latched
         applied = max(previous_q8, 1) / 256.0 if powered else 0.0
@@ -213,5 +242,9 @@ async def rtl_ffpi_closed_loop_rc(dut):
             offset_v=readout.config.offset_error_v, noise_rms_v=readout.config.noise_rms_v,
             calibration_gain_q14=gain_q14, calibration_offset_q6=offset_q6,
         )
+    if mode:
+        summary.update(common)
+        summary["readout"].update(gain=readout.config.front_end_gain,
+                                  reference_v=readout.config.front_end_reference_v)
     (out/"metrics.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
     dut._log.info("RTL-in-loop experiment complete: %s",json.dumps(summary))

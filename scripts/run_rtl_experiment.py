@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--protocol', type=Path, default=ROOT/'configs/rtl_study_v2.json')
     parser.add_argument('--calibration-c', type=float, nargs=2, metavar=('LOW', 'HIGH'))
     parser.add_argument('--heater-v', type=float)
+    parser.add_argument("--arm", choices=("C1","C2","C3","C4"))
     args=parser.parse_args();started=datetime.now(timezone.utc)
     run_prefix = 'rtl-'
     extra={'PYTHONPATH':str(ROOT)+os.pathsep+str(ROOT/'tb')}
@@ -28,6 +29,19 @@ def main():
             extra['THERMO_RTL_ROBUSTNESS'] = json.dumps(protocol['robustness'])
         suffix = protocol['protocol'].rsplit('-', 1)[-1]
         run_prefix = {'v3':'rtl3-', 'v4':'rtl4-', 'v5':'rtl5-'}.get(suffix, 'rtl2-')
+    extra['THERMO_RTL_READOUT'] = 'null'
+    if args.case and protocol['protocol'] == 'thermobridge-readout-v6':
+        fixed = protocol['fixed_controller']
+        if (args.arm not in protocol['arms'] or args.heater_v not in protocol['heater_supplies_v']
+                or args.kp_q14 != fixed['kp_q14'] or args.ki_q14 != fixed['ki_per_sample_q14']
+                or args.calibration_c != fixed['calibration_c']):
+            parser.error("v6 needs a frozen arm, supply and controller")
+        run_prefix = 'rtl6-'
+        extra['THERMO_RTL_READOUT'] = json.dumps(dict(
+            label=args.arm, arm=protocol['arms'][args.arm], policy=protocol['policy']))
+        inputs.extend([ROOT/'src/sensing/ranging.py', ROOT/'scripts/run_rtl_study.py'])
+    elif args.arm:
+        parser.error("--arm requires v6")
     if args.calibration_c is not None:
         low, high = args.calibration_c
         if not 20 <= low < high <= 350:
@@ -51,7 +65,7 @@ def main():
     if not all((out/name).is_file() for name in ['trace.csv','metrics.json']):
         raise SystemExit('This invocation did not produce required experiment outputs.')
     log=out/'run.log';log.write_text('Icarus/cocotb passed. RTL duty drives the RC plant; nonlinear ADC supplies feedback. CONTROL_DIV=32 accelerates the declared 1 ms plant interval.\n')
-    write_manifest(out/'manifest.json',run_id=run_id,command=[sys.executable,'scripts/run_rtl_experiment.py',*sys.argv[1:]],input_paths=inputs,seed=json.loads((out/'metrics.json').read_text())['seed'],started=started,status='complete',output_paths=[out/'trace.csv',out/'metrics.json',log],extra={
+    write_manifest(out/'manifest.json',run_id=run_id,command=[sys.executable,'scripts/run_rtl_experiment.py',*sys.argv[1:]],input_paths=inputs,seed=json.loads((out/'metrics.json').read_text())['seed'],started=started,status='complete',output_paths=[out/'trace.csv',out/'metrics.json',log]+([out/'startup.json'] if args.arm else []),extra={
         'simulation_kind':'Actual RTL-in-loop; accelerated control divider32',
         'tool_versions': {
             'python': platform.python_version(),

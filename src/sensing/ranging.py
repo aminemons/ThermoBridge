@@ -64,3 +64,28 @@ def choose(samples):
     eligible = [k for k, codes in samples.items()
                 if len(codes) == 16 and all(type(c) is int and 128 <= c <= 1536 for c in codes)]
     return min(eligible, key=lambda k: (-k[0], abs(sum(samples[k])-16*832), k[1]), default=None)
+
+
+def resolve(arm, samples, table):
+    setting = choose(samples) if arm["programmable"] else FIXED
+    entry = table.get(setting, {})
+    registers = entry.get("registers")
+    if setting is None:
+        status, reason = "no_range", "no eligible startup codes"
+    elif registers is None:
+        status, reason = "invalid_calibration", entry.get("reason", "missing entry")
+    else:
+        status, reason = "ready", None
+    return dict(setting=list(setting) if setting else None, registers=registers,
+                status=status, reason=reason)
+
+
+def startup(device, nominal, case, arm, policy):
+    seed = case["seed"]
+    table = characterize(device if arm["individual"] else nominal, policy, seed, arm["programmable"])
+    samples, bias = {}, dict(duration_s=0, energy_j=0)
+    if arm["programmable"]:
+        samples, bias = probe(device, policy, seed, case["ambient_c"])
+    return dict(factory=[dict(setting=list(k), **v) for k, v in table.items()],
+                probes=[dict(setting=list(k), codes=v) for k, v in samples.items()],
+                bias=bias, decision=resolve(arm, samples, table), control_seed=seed)
