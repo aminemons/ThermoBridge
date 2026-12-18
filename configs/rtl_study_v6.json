@@ -1,0 +1,116 @@
+{
+  "protocol": "thermobridge-readout-v6",
+  "frozen_date": "2026-12-18",
+  "purpose": "Paired calibration and startup range comparison with fixed PI",
+  "case_basis": "v5 profiles with 54 to 64 C step and seed +10000",
+  "fixed_controller": {
+    "kp_q14": 1638,
+    "ki_per_sample_q14": 32,
+    "calibration_c": [
+      45,
+      70
+    ]
+  },
+  "heater_supplies_v": [
+    0.15,
+    0.18
+  ],
+  "robustness": {
+    "settling_band_c": 2.0,
+    "settling_dwell_samples": 10
+  },
+  "engineering_limits": {
+    "hold_rmse_c": 2.0,
+    "hold_overshoot_c": 5.0,
+    "powered_fault_count": 0
+  },
+  "training": [],
+  "arms": {
+    "C1": {
+      "individual": false,
+      "programmable": false
+    },
+    "C2": {
+      "individual": true,
+      "programmable": false
+    },
+    "C3": {
+      "individual": false,
+      "programmable": true
+    },
+    "C4": {
+      "individual": true,
+      "programmable": true
+    }
+  },
+  "policy": {
+    "gains": [
+      400,
+      600,
+      800
+    ],
+    "references_uv": [
+      8000,
+      8400,
+      8600
+    ],
+    "window": [
+      128,
+      1536
+    ],
+    "center": 832,
+    "count": 16,
+    "pulse_s": 0.001,
+    "order": "ascending gain then reference, highest eligible gain then nearest center then lowest reference",
+    "bias": "independent valid divider window at ambient, heater inhibited",
+    "streams": "control seed, factory 100*seed+2*i+j, probe 100*seed+20+i, zero-based setting i and bath j"
+  },
+  "phase_samples": [
+    106,
+    53,
+    79
+  ],
+  "decision": "Require low-R startup recovery, no new powered faults or lost C1 passes and higher pass count at each supply. Prefer equally effective simpler arm.",
+  "evaluation": [
+    {"id":"v6_v5_01_nominal_5010","scenario":"E01_nominal","seed":15010,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_02_cold_ambient_5020","scenario":"E02_cold_ambient","seed":15020,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_03_hot_ambient_5030","scenario":"E03_hot_ambient","seed":15030,"initial_setpoint_c":54,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"v6_v5_03_hot_ambient_5031","scenario":"E03_hot_ambient","seed":15031,"initial_setpoint_c":54,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"v6_v5_03_hot_ambient_5032","scenario":"E03_hot_ambient","seed":15032,"initial_setpoint_c":54,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"v6_v5_03_hot_ambient_5033","scenario":"E03_hot_ambient","seed":15033,"initial_setpoint_c":54,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"v6_v5_03_hot_ambient_5034","scenario":"E03_hot_ambient","seed":15034,"initial_setpoint_c":54,"step_c":10,"ambient_c":45,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.01,"offset_v":0.001,"noise_rms_v":0.0003,"delay_samples":1},
+    {"id":"v6_v5_04_low_Rth_5040","scenario":"E04_low_Rth","seed":15040,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":0.8,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_05_high_Rth_5050","scenario":"E05_high_Rth","seed":15050,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.2,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_06_low_Cth_5060","scenario":"E06_low_Cth","seed":15060,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":0.8,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_07_high_Cth_5070","scenario":"E07_high_Cth","seed":15070,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.2,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_08_low_Rheater_5080","scenario":"E08_low_Rheater","seed":15080,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":0.9,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_09_high_Rheater_5090","scenario":"E09_high_Rheater","seed":15090,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.1,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_10_low_TCR_5100","scenario":"E10_low_TCR","seed":15100,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":0.8,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_11_high_TCR_5110","scenario":"E11_high_TCR","seed":15110,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.2,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_12_gain_minus_5120","scenario":"E12_gain_minus","seed":15120,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":-0.02,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_13_gain_plus_5130","scenario":"E13_gain_plus","seed":15130,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0.02,"offset_v":0,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_14_offset_minus_5140","scenario":"E14_offset_minus","seed":15140,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":-0.003,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_15_offset_plus_5150","scenario":"E15_offset_plus","seed":15150,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0.003,"noise_rms_v":0,"delay_samples":1},
+    {"id":"v6_v5_16_noisy_5160","scenario":"E16_noisy","seed":15160,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"v6_v5_16_noisy_5161","scenario":"E16_noisy","seed":15161,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"v6_v5_16_noisy_5162","scenario":"E16_noisy","seed":15162,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"v6_v5_16_noisy_5163","scenario":"E16_noisy","seed":15163,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"v6_v5_16_noisy_5164","scenario":"E16_noisy","seed":15164,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0.001,"delay_samples":1},
+    {"id":"v6_v5_17_two_sample_delay_5170","scenario":"E17_two_sample_delay","seed":15170,"initial_setpoint_c":54,"step_c":10,"ambient_c":25,"rth_scale":1.0,"cth_scale":1.0,"heater_r_scale":1.0,"tcr_scale":1.0,"gain_error":0,"offset_v":0,"noise_rms_v":0,"delay_samples":2},
+    {"id":"v6_v5_18_combined_A_5180","scenario":"E18_combined_A","seed":15180,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"v6_v5_18_combined_A_5181","scenario":"E18_combined_A","seed":15181,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"v6_v5_18_combined_A_5182","scenario":"E18_combined_A","seed":15182,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"v6_v5_18_combined_A_5183","scenario":"E18_combined_A","seed":15183,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"v6_v5_18_combined_A_5184","scenario":"E18_combined_A","seed":15184,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.15,"cth_scale":0.9,"heater_r_scale":1.08,"tcr_scale":0.85,"gain_error":-0.015,"offset_v":0.002,"noise_rms_v":0.0006,"delay_samples":2},
+    {"id":"v6_v5_19_combined_B_5190","scenario":"E19_combined_B","seed":15190,"initial_setpoint_c":54,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"v6_v5_19_combined_B_5191","scenario":"E19_combined_B","seed":15191,"initial_setpoint_c":54,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"v6_v5_19_combined_B_5192","scenario":"E19_combined_B","seed":15192,"initial_setpoint_c":54,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"v6_v5_19_combined_B_5193","scenario":"E19_combined_B","seed":15193,"initial_setpoint_c":54,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"v6_v5_19_combined_B_5194","scenario":"E19_combined_B","seed":15194,"initial_setpoint_c":54,"step_c":10,"ambient_c":38,"rth_scale":0.9,"cth_scale":1.15,"heater_r_scale":0.92,"tcr_scale":1.15,"gain_error":0.015,"offset_v":-0.002,"noise_rms_v":0.0007,"delay_samples":1},
+    {"id":"v6_v5_20_combined_C_5200","scenario":"E20_combined_C","seed":15200,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"v6_v5_20_combined_C_5201","scenario":"E20_combined_C","seed":15201,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"v6_v5_20_combined_C_5202","scenario":"E20_combined_C","seed":15202,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"v6_v5_20_combined_C_5203","scenario":"E20_combined_C","seed":15203,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3},
+    {"id":"v6_v5_20_combined_C_5204","scenario":"E20_combined_C","seed":15204,"initial_setpoint_c":54,"step_c":10,"ambient_c":20,"rth_scale":1.05,"cth_scale":1.1,"heater_r_scale":1.05,"tcr_scale":1.1,"gain_error":-0.01,"offset_v":0.0015,"noise_rms_v":0.0008,"delay_samples":3}
+  ]
+}
