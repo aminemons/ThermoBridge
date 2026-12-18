@@ -121,25 +121,32 @@ def profile_plot():
 def header(canvas, doc):
     canvas.setFont("Helvetica", 9)
     canvas.setFillColor(colors.HexColor(INK))
-    canvas.drawString(65, 801, "ThermoBridge   /   RTL readout study")
+    canvas.drawString(
+        65,
+        801,
+        "ThermoBridge   /   RTL readout study"
+        if doc.title == "ThermoBridge v6 readout study"
+        else doc.title,
+    )
     canvas.drawRightString(530, 801, str(doc.page))
     canvas.setStrokeColor(colors.HexColor("#A3B1B9"))
     canvas.line(65, 794, 530, 794)
 
 
-def render():
-    figure = profile_plot()
+def render(base=BASE, figure=None, report_title="ThermoBridge v6 readout study"):
+    if figure is None:
+        figure = profile_plot()
     doc = SimpleDocTemplate(
-        str(BASE.with_suffix(".pdf")),
+        str(base.with_suffix(".pdf")),
         pagesize=A4,
         leftMargin=59,
         rightMargin=59,
         topMargin=58,
         bottomMargin=48,
-        title="ThermoBridge v6 readout study",
+        title=report_title,
     )
     story = []
-    for block in BASE.with_suffix(".md").read_text().strip().split("\n\n"):
+    for block in base.with_suffix(".md").read_text().strip().split("\n\n"):
         if block.startswith("<!-- page"):
             story.append(PageBreak())
         elif block.startswith("!["):

@@ -133,6 +133,14 @@ def replay_cycle(trace, case, mv, device, setting):
         )
 
 
+def gains(p, arm):
+    if p["protocol"] == "thermobridge-pi-v7":
+        from scripts.tune_pi import controller
+
+        return controller(p, arm)
+    return p["fixed_controller"]
+
+
 def audit(key, p, data, revision, protocol_file=PROTOCOL):
     cid, mv, arm = key
     case = next(c for c in p["evaluation"] if c["id"] == cid)
@@ -193,11 +201,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             m["case"] == case
             and m["control_dt_s"] == 0.001
             and m["control_div_clock_cycles"] == 32
-            and all(
-                m[k] == v
-                for k, v in p["fixed_controller"].items()
-                if k != "calibration_c"
-            )
+            and all(m[k] == v for k, v in gains(p, arm).items() if k != "calibration_c")
             and r["calibration_c"] == [45, 70],
             "controller",
         )
@@ -207,11 +211,20 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 sample["phase"]
                 == ("warmup" if i < 106 else "hold" if i < 159 else "cooldown")
                 and int(sample["post_step"]) == int(132 <= i < 159)
-                and float(sample["setpoint_c"]) == (54 if i < 132 else 64),
+                and float(sample["setpoint_c"])
+                == case["initial_setpoint_c"] + (case["step_c"] if i >= 132 else 0),
                 "schedule",
             )
         replay_cycle(trace, case, mv, device, decision["setting"])
         verify_trace(trace, m, p["robustness"])
+        if p["protocol"] == "thermobridge-pi-v7":
+            from scripts.run_rtl_pi import check_duty
+
+            require(
+                m["protocol"] == p["protocol"] and not m["training_only"],
+                "evaluation protocol",
+            )
+            check_duty(trace, decision["registers"], gains(p, arm))
         checks = gates(m, p["engineering_limits"])
     else:
         require(
@@ -234,6 +247,14 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
         checks = {}
     gain, uv = decision["setting"] or (None, None)
     return {
+        **(
+            {
+                "matched": case.get("matched"),
+                **{k: v for k, v in gains(p, arm).items() if k != "calibration_c"},
+            }
+            if p["protocol"] == "thermobridge-pi-v7"
+            else {}
+        ),
         "case": cid,
         "profile": case["scenario"],
         "seed": m["seed"],
@@ -322,10 +343,10 @@ def folder(key):
     return "/".join(map(str, key)) + "/"
 
 
-def verify(report):
-    require(sha256_file(PROTOCOL) == DIGEST, "modified frozen study")
-    p, index = json.loads(PROTOCOL.read_text()), json.loads(report.read_text())
-    archive = report.with_name("rtl_study_v6_raw.zip")
+def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summarize):
+    require(sha256_file(protocol_file) == protocol_digest, "modified frozen study")
+    p, index = json.loads(protocol_file.read_text()), json.loads(report.read_text())
+    archive = report.with_name(report.stem + "_raw.zip")
     require(sha256_file(archive) == index["sha256"], "archive hash")
     rows = []
     with ZipFile(archive) as z:
@@ -336,18 +357,18 @@ def verify(report):
         )
         for k in slots(p):
             data = {f: z.read(folder(k) + f) for f in FILES}
-            rows.append(audit(k, p, data, index["revision"]))
+            rows.append(audit(k, p, data, index["revision"], protocol_file))
     check_keys([(r["case"], r["mv"], r["arm"]) for r in rows], p)
     require(len({r["run_id"] for r in rows}) == len(rows), "duplicate runs")
     for case in p["evaluation"]:
         choices = {
             (r["gain"], r["reference_uv"])
             for r in rows
-            if r["case"] == case["id"] and r["arm"] in ("C3", "C4")
+            if r["case"] == case["id"] and p["arms"][r["arm"]]["programmable"]
         }
         require(len(choices) == 1, "unmatched startup choices")
     require(
-        summarize(rows) == index["summary"]
+        summary(rows) == index["summary"]
         and report.with_suffix(".csv").read_text() == table(rows),
         "derived results",
     )
@@ -356,9 +377,16 @@ def verify(report):
     )
 
 
-def run(resume, workers):
-    require(sha256_file(PROTOCOL) == DIGEST, "modified frozen study")
-    p = json.loads(PROTOCOL.read_text())
+def run(
+    resume,
+    workers,
+    report=REPORT,
+    protocol_file=PROTOCOL,
+    protocol_digest=DIGEST,
+    summary=summarize,
+):
+    require(sha256_file(protocol_file) == protocol_digest, "modified frozen study")
+    p = json.loads(protocol_file.read_text())
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     subprocess.run(
         [
@@ -375,7 +403,9 @@ def run(resume, workers):
         ],
         check=True,
     )
-    root = ROOT / "build" / "readout" / revision
+    root = (
+        ROOT / "build" / ("readout" if protocol_file == PROTOCOL else "pi") / revision
+    )
     root.mkdir(parents=True, exist_ok=True)
 
     def trial(key):
@@ -395,9 +425,9 @@ def run(resume, workers):
             case = next(c for c in p["evaluation"] if c["id"] == cid)
             metrics = run_trial(
                 case,
-                dict(p["fixed_controller"], heater_v=mv / 1000, arm=arm),
+                dict(gains(p, arm), heater_v=mv / 1000, arm=arm),
                 f"{arm}-{mv}",
-                PROTOCOL,
+                protocol_file,
                 attempt,
             )
             source = ROOT / "results/raw/experiments" / metrics["run_id"]
@@ -406,7 +436,7 @@ def run(resume, workers):
                 content = (log if f == "simulation.log" else source / f).read_bytes()
                 (attempt / f).write_bytes(content)
             data = {f: (attempt / f).read_bytes() for f in FILES}
-            row = audit(key, p, data, revision)
+            row = audit(key, p, data, revision, protocol_file)
             dump(
                 marker,
                 {
@@ -415,11 +445,11 @@ def run(resume, workers):
                 },
             )
             return row, data
-        return audit(key, p, data, revision), data
+        return audit(key, p, data, revision, protocol_file), data
 
     rows = []
-    staging = Path(mkdtemp(dir=root)) / REPORT.name
-    archive = staging.with_name("rtl_study_v6_raw.zip")
+    staging = Path(mkdtemp(dir=root)) / report.name
+    archive = staging.with_name(staging.stem + "_raw.zip")
     with ZipFile(archive, "w", ZIP_DEFLATED) as z, ThreadPoolExecutor(workers) as pool:
         for key, (row, data) in zip(slots(p), pool.map(trial, slots(p)), strict=True):
             rows.append(row)
@@ -433,12 +463,12 @@ def run(resume, workers):
         {
             "revision": revision,
             "sha256": sha256_file(archive),
-            "summary": summarize(rows),
+            "summary": summary(rows),
         },
     )
-    verify(staging)
+    verify(staging, protocol_file, protocol_digest, summary)
     for path in (archive, staging.with_suffix(".csv"), staging):
-        path.replace(REPORT.parent / path.name)
+        path.replace(report.parent / path.name)
 
 
 if __name__ == "__main__":

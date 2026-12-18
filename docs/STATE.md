@@ -1,6 +1,11 @@
 # ThermoBridge checkpoint
 
-18 December 2026. Frozen v6 readout study completed.
+18 December 2026. Frozen v7 robust PI study completed.
+
+- [V7 report](../reports/rtl_study_v7.md), [all 204 trials](../reports/rtl_study_v7.csv) and [reproduction commands](REPRODUCE.md#frozen-v7-robust-pi-tuning). The training-only search selected Q14 gains 1152 and 48 per sample. Source `17b1fee` verified 35/40 versus 29/40 at 0.18 V and 14/40 versus 13/40 at 0.15 V on the v7 schedule. No baseline passes were lost.
+- Carry those gains into the next experiment. At 0.18 V the five residual failures all passed with shorter latency. Compare a lightweight predictor at three samples against the unchanged delayed loop and a one-sample reference on fresh cases. At 0.15 V quantify available heating power and tracking limits separately. Neither supply is fully qualified.
+
+## Previous checkpoint, v6 readout study
 
 - [v6 report](../reports/rtl_study_v6.md) and [reproduction commands](REPRODUCE.md#frozen-v6-readout-study). At source `5321250`, C4 passed 12/40 cases at 0.15 V and 29/40 at 0.18 V. C1 passed 6/40 and 18/40 on the same schedule. C4 recovered the low-resistance startup at both supplies without losing any baseline passes. No supply passed all cases.
 - All programmable starts used 800×. Test whether reference switching alone suffices. For v7, study PI tuning with separate development cases and isolate the effects of delay and heater power. Preserve the physical-flow and OTA milestones.

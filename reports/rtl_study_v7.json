@@ -1,0 +1,52 @@
+{
+  "revision": "17b1feeb5bf313b5c708a5b96e50ae0e74ccf6d5",
+  "sha256": "a22b7de113d1f693632531129b3078779f548d05ff925802dd7d2fd1e66f1a02",
+  "summary": {
+    "150": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 39,
+      "n": 40,
+      "delay": {
+        "baseline": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 11,
+          "n": 11
+        },
+        "tuned": {
+          "wins": 0,
+          "losses": 0,
+          "ties": 11,
+          "n": 11
+        }
+      },
+      "baseline": 13,
+      "tuned": 14,
+      "new_faults": []
+    },
+    "180": {
+      "wins": 6,
+      "losses": 0,
+      "ties": 34,
+      "n": 40,
+      "delay": {
+        "baseline": {
+          "wins": 11,
+          "losses": 0,
+          "ties": 0,
+          "n": 11
+        },
+        "tuned": {
+          "wins": 5,
+          "losses": 0,
+          "ties": 6,
+          "n": 11
+        }
+      },
+      "baseline": 29,
+      "tuned": 35,
+      "new_faults": []
+    }
+  }
+}

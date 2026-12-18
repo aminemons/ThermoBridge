@@ -99,6 +99,21 @@ The runner checks the digest of [the fixed protocol](../configs/rtl_study_v6.jso
 The [archive](../reports/rtl_study_v6_raw.zip) contains the trace, metrics, startup conversions, manifest and logs under each case, supply in mV and arm. [JSON](../reports/rtl_study_v6.json) records the source revision, archive hash and paired summaries. The [CSV](../reports/rtl_study_v6.csv) retains every trial. Use the report environment for the last command. It regenerates the profile figure from the CSV and typesets the [Markdown](../reports/rtl_study_v6.md) into a [PDF](../reports/rtl_study_v6.pdf). Review the text against any new results before publishing.
 
 
+## Frozen v7 robust PI tuning
+
+The [protocol](../configs/rtl_study_v7.json) defines a development-only grid search and a paired evaluation. The [selection](../configs/rtl_pi_v7.json) pins the protocol and [training scores](../reports/rtl_pi_v7_training.json). The baseline uses the original C4 coefficients. Both arms use C4 sensing. The matched column identifies delay controls, which stay outside the 40 primary cases at each voltage.
+
+```bash
+make test-pi
+python scripts/tune_pi.py --check
+make verify-pi
+```
+
+Verification recomputes all 3,168 development trials and checks the 204 archived RTL runs. Use `make study-pi` in a clean checkout with Icarus and cocotb to regenerate the bundle. Use `python scripts/run_rtl_pi.py --resume --workers 4` for an interrupted run at the same revision. Running `python scripts/tune_pi.py` without `--check` regenerates the committed selection and training table. Change the study version for different settings.
+
+The [CSV](../reports/rtl_study_v7.csv) identifies each run. The [index](../reports/rtl_study_v7.json) records paired counts and the [ZIP](../reports/rtl_study_v7_raw.zip) holds traces, logs, manifests and startup records. Use `python scripts/render_pi.py` in the report environment to draw the figure and render the [report](../reports/rtl_study_v7.md) as a [PDF](../reports/rtl_study_v7.pdf).
+
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.
