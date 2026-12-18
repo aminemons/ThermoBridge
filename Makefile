@@ -47,3 +47,11 @@ study-pi:
 	$(PYTHON) scripts/run_rtl_pi.py --run
 verify-pi:
 	$(PYTHON) scripts/run_rtl_pi.py --verify
+
+.PHONY: test-predictor study-predictor verify-predictor
+test-predictor:
+	$(PYTHON) -m pytest -q tests/test_predictor.py
+study-predictor:
+	$(PYTHON) scripts/run_rtl_predictor.py --run
+verify-predictor:
+	$(PYTHON) scripts/run_rtl_predictor.py --verify

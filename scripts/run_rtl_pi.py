@@ -33,10 +33,10 @@ def check_duty(trace, registers, gains):
             )
 
 
-def summarize_pi(rows):
+def summarize_pi(rows, candidate="tuned"):
     results = {}
     for mv in sorted({r["mv"] for r in rows}):
-        arms = ("baseline", "tuned")
+        arms = ("baseline", candidate)
         groups = {
             arm: [x for x in rows if x["mv"] == mv and x["arm"] == arm] for arm in arms
         }
@@ -44,7 +44,7 @@ def summarize_pi(rows):
             a: {x["case"]: x["passed"] for x in g if not x["matched"]}
             for a, g in groups.items()
         }
-        stats = results[str(mv)] = contrast(flags["tuned"], flags["baseline"])
+        stats = results[str(mv)] = contrast(flags[candidate], flags["baseline"])
         stats["delay"] = {}
         for arm, group in groups.items():
             stats[arm] = sum(flags[arm].values())
@@ -54,7 +54,7 @@ def summarize_pi(rows):
             a: {r["case"] for r in group if r["faults"] and not r["matched"]}
             for a, group in groups.items()
         }
-        stats["new_faults"] = sorted(faults["tuned"] - faults["baseline"])
+        stats["new_faults"] = sorted(faults[candidate] - faults["baseline"])
     return results
 
 
