@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "docs/article.template.md": "6bf77c2167bdf90d704a9e7e756ee31ba18a4efdcdb0ce30bc1cebc7088196fa",
+    "docs/article.template.md": "ae45e96fdcb2ab686bee6a18bf25336f922b813bcbc1a69836053e12c0f73d4b",
     "reports/rtl_study_v2.json": "5793dcaccb11758f103114a51e45b153a0b2474e45e7afd97de5b8a05aaa345e",
     "reports/geometry_study.json": "0ee64423bddca5c01895c51766b3bc1b8d4e29a83b30c8fa9c7e49fa3751cc4a",
     "outputs/physics/validation.json": "68447102ec916aed4f0737f9384622f4f18cec14b6947bb93ff2a4761cd2c3a0",
@@ -17,7 +17,7 @@
     "results/operating_point/20261109T154033109170Z/pulse-0.00025.npz": "ebe71f214373047e2bdec3a008a8e310535f03861097908f9933f8447decfca0"
   },
   "outputs": {
-    "README.md": "4ae336042254948b718ab19068ee1383f5a73b7a551314966074d5dd55efd5fc",
+    "README.md": "ed1fff26fb1a0acb9d3a9dd5f1455ff3ac4cc7b8fb5da7df30eb1dce3b8c5d86",
     "reports/thermobridge_article.pdf": "b74656c85ff7e2d0f2e5d1059bbc0911eece76562b3b5c0825f216b0f933b000",
     "docs/figures/physics_temperature_article.png": "0af966cb716aac09a900760d24fa35cc0fdc4be4d8a8d191e04cc49e5fb10153",
     "docs/figures/physics_validation_article.png": "ace135149f2ffff1ce519bd365673aa6f19e40d74e409ef651bcd0ba7db69a7b",

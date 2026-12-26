@@ -124,6 +124,8 @@ def markdown(rtl,geo):
     text = text.replace('{{OPERATING_POINT_RESULTS}}', operating_point_results(operating, calibration, validation))
     assert '{{' not in text,'Unresolved article field'
     (ROOT/'README.md').write_text(text,encoding='utf-8',newline='\n')
+    # Keep the dated article and its PDF independent of subsequent README updates.
+    text = re.sub(r'<!-- README-only findings -->.*?<!-- End README-only findings -->\n', '', text, flags=re.S)
     article_text=re.sub(r'\]\((?!https?://|#)([^)]+)\)',lambda m: '](../'+m.group(1)+')',text)
     (OUT/'thermobridge_article.md').write_text(article_text,encoding='utf-8')
     return text

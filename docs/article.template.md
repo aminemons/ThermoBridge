@@ -1,5 +1,48 @@
 # ThermoBridge: Electrothermal Modelling and Fixed-Point Control of a Microhotplate
 
+<!-- README-only findings -->
+## Current findings · 18 December 2026
+
+ThermoBridge models a microhotplate and runs its temperature controller in synthesizable RTL. **At a heater supply of 0.18 V, the v8 delay predictor passed all 40 simulated cases.** The same controller without prediction passed 34. At 0.15 V, both passed 13 of 40. All 27 failures at the lower supply exceeded the 2 °C hold RMSE limit.
+
+[Read the v8 report](reports/rtl_study_v8.pdf) · [Inspect all 204 trials](reports/rtl_study_v8.csv) · [Reproduce the study](docs/REPRODUCE.md#v8-lightweight-delay-predictor)
+
+### What changed across the studies
+
+Each count is out of 40 primary cases per supply. A pass requires hold root-mean-square error (RMSE) at or below 2 °C, overshoot at or below 5 °C, no fault during warm-up or hold, and ten consecutive samples within ±2 °C after the step.
+
+Compare controllers **within each row** because the temperature steps and noise seeds changed between studies. The v7 and v8 counts exclude the extra short-delay controls.
+
+| Study | Comparison | 0.15 V passes | 0.18 V passes |
+| --- | --- | ---: | ---: |
+| [v5](reports/rtl_study_v5.md) | Fixed readout and controller | 8 | 19 |
+| [v6](reports/rtl_study_v6.md) | Fixed readout → per-device calibration and automatic range selection | 6 → 12 | 18 → 29 |
+| [v7](reports/rtl_study_v7.md) | Original PI gains → gains tuned on separate development cases | 13 → 14 | 29 → 35 |
+| [v8](reports/rtl_study_v8.md) | Tuned PI → same gains with delay prediction | 13 → 13 | 34 → 40 |
+
+The [predictor](rtl/delay_predictor.sv) uses recent temperature changes and heater commands to compensate for two or three samples of sensing delay. It leaves fault detection on the measured signal. At 0.18 V it recovered all five three-sample failures and one two-sample failure. Worst hold overshoot fell from 4.55 °C to 2.23 °C. The highest hold RMSE was 1.94 °C, leaving only 0.06 °C of margin.
+
+![Temperature and heater duty during the v8 target step](reports/rtl_study_v8_figure.svg)
+
+*Simulated response at 0.18 V for profile E20, seed 35200. The delayed and predicted controllers both receive measurements three samples late. The one-sample trace shows the effect of shortening the delay.*
+
+### What remains open
+
+The predictor assumes known latency and a modeled sensing front end. Generic synthesis increased the cell count by about 6.8%. The [routed SKY130A core](reports/asic/summary.json) predates the predictor. The next checks are to vary latency and sensor gain, measure the predictor’s area and timing after routing, and determine how heater power limits tracking at 0.15 V.
+
+With the [host environment](docs/REPRODUCE.md) installed, verify the archived results from the repository root.
+
+```bash
+make verify-robustness verify-readout verify-pi verify-predictor
+```
+
+---
+
+## Original technical article
+
+The November article below covers the modeling, controller and physical design through v4.
+
+<!-- End README-only findings -->
 **Technical report · Revision 3 · 9 November 2026**
 
 **Authors:** [Amine Allab](https://github.com/aminemons) and [Ishaq Kolla](https://github.com/Ishaq-ML)
