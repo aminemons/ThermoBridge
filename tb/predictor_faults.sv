@@ -9,6 +9,9 @@ module fault_bench;
     wire pwm, accepted;
     always #5 clk = !clk;
     thermobridge_top #(.CONTROL_DIV(16)) dut (
+`ifdef AGE_TEST
+        .adc_age(2'd3),
+`endif
         .clk(clk),.reset_n(reset_n),.adc_code(code),.adc_valid(valid),
         .cfg_valid(wr),.cfg_write(wr),.cfg_addr(addr),.cfg_wdata(data_in),
         .fault_cause(cause),.duty_q8(duty),.pwm_out(pwm),.sample_accepted(accepted)
@@ -33,6 +36,10 @@ module fault_bench;
             @(negedge clk);
             if (dut.predictor.filled !== 3 || duty !== 256 || cause !== 0)
                 $fatal(1,"failed to establish active feedback");
+`ifdef AGE_TEST
+            if (dut.age_mode !== 1 || dut.selected_age !== 3)
+                $fatal(1,"age not qualified");
+`endif
             // Exercise both correction limits before tripping on raw data.
             code=900;
             #1 if (dut.feedback_q6 !== 516) $fatal(1,"negative limit");
@@ -45,6 +52,10 @@ module fault_bench;
             repeat(55) @(negedge clk);
             if (cause !== expected || duty !== 0 || pwm !== 0 || dut.predictor.filled !== 0)
                 $fatal(1,"fault %d expected %d",cause,expected);
+`ifdef AGE_TEST
+            if (dut.selector.streak !== 0 || dut.predictor_three.filled !== 0)
+                $fatal(1,"history survived trip");
+`endif
             write(8'h24,32'h5442_c1ea);
             if (cause !== expected) $fatal(1,"cleared with invalid input");
             valid=1; code=1500;

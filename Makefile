@@ -63,3 +63,11 @@ study-v9:
 	OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_v9.py --run --workers 8
 verify-v9: test-v9
 	$(PYTHON) scripts/run_v9.py --verify
+
+.PHONY: test-v10 study-v10 verify-v10
+test-v10:
+	$(PYTHON) -m pytest -q tests/test_v10.py
+study-v10:
+	OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_v10.py --run --workers 8
+verify-v10: test-v10
+	$(PYTHON) scripts/run_v10.py --verify
