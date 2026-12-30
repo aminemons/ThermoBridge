@@ -45,14 +45,16 @@ def diagnostics(case, mv, trace, metrics):
     ]
     corrections = [abs(a - b) for a, b in zip(feedback, raw)] if feedback else []
     require(max(corrections, default=0) <= 384, "predictor correction exceeded 6 C")
-    return dict(
-        timing=case["timing"],
-        programmed=case["programmed"],
-        age_pattern=" ".join(map(str, case["ages"])),
-        at_limit=corrections.count(384),
-        ideal_rmse=ideal_rmse(case, mv),
-        full_post=sum(r["post_step"] == "1" and r["duty_q8"] == "256" for r in trace),
-    )
+    return {
+        "timing": case["timing"],
+        "programmed": case["programmed"],
+        "age_pattern": " ".join(map(str, case["ages"])),
+        "at_limit": corrections.count(384),
+        "ideal_rmse": ideal_rmse(case, mv),
+        "full_post": sum(
+            r["post_step"] == "1" and r["duty_q8"] == "256" for r in trace
+        ),
+    }
 
 
 def summary(rows):
@@ -62,13 +64,13 @@ def summary(rows):
 
     def counts(group):
         pairs = [(base[r["case"], r["mv"]], r["passed"]) for r in group]
-        return dict(
-            n=len(pairs),
-            baseline=sum(a for a, b in pairs),
-            predictor=sum(b for a, b in pairs),
-            recovered=sum(b and not a for a, b in pairs),
-            lost=sum(a and not b for a, b in pairs),
-        )
+        return {
+            "n": len(pairs),
+            "baseline": sum(a for a, b in pairs),
+            "predictor": sum(b for a, b in pairs),
+            "recovered": sum(b and not a for a, b in pairs),
+            "lost": sum(a and not b for a, b in pairs),
+        }
 
     primary = counts([r for r in pred if r["mv"] in p["primary_mv"]])
     nominal = counts(
@@ -86,16 +88,16 @@ def summary(rows):
         and nominal["lost"] == 0
         and faults == 0
     )
-    return dict(
-        primary=primary,
-        nominal=nominal,
-        powered_faults=faults,
-        matrix_pass=passed,
-        supplies={
+    return {
+        "primary": primary,
+        "nominal": nominal,
+        "powered_faults": faults,
+        "matrix_pass": passed,
+        "supplies": {
             str(mv): counts([r for r in pred if r["mv"] == mv])
             for mv in sorted({r["mv"] for r in pred})
         },
-    )
+    }
 
 
 if __name__ == "__main__":

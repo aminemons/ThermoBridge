@@ -100,8 +100,8 @@ def replay_cycle(trace, case, mv, device, setting):
     for _ in range(device.delay_samples + 1):
         conversions.append(sensor.sample(temp, 1 / 256))
     latched = False
+    ages = case.get("ages", [0])
     for i, row in enumerate(trace):
-        ages = case.get("ages", [0])
         observation = conversions[-1 - ages[i % len(ages)]]
         enabled = row["phase"] != "cooldown" and not latched
         if enabled:
@@ -395,17 +395,21 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
             == sorted(folder(k) + f for k in slots(p) for f in FILES),
             "archive membership",
         )
+        baselines = {}
         for k in slots(p):
             data = {f: z.read(folder(k) + f) for f in FILES}
             rows.append(audit(k, p, data, index["revision"], protocol_file))
-            if (
-                k[2] == "predictor"
-                and rows[-1].get(
-                    "programmed",
-                    json.loads(data["metrics.json"])["case"]["delay_samples"],
+            if "age_pattern" in rows[-1] and k[2] == "baseline":
+                row = rows[-1]
+                key = row["profile"], row["mv"], row["age_pattern"]
+                require(
+                    baselines.setdefault(key, data["trace.csv"]) == data["trace.csv"],
+                    "programmed delay affected baseline",
                 )
-                == 1
-            ):
+            if k[2] != "predictor":
+                continue
+            case = json.loads(data["metrics.json"])["case"]
+            if case.get("programmed", case["delay_samples"]) == 1:
                 require(
                     data["trace.csv"]
                     == z.read(folder((*k[:2], "baseline")) + "trace.csv"),
@@ -456,20 +460,13 @@ def run(
         ],
         check=True,
     )
-    root = (
-        ROOT
-        / "build"
-        / (
-            "readout"
-            if protocol_file == PROTOCOL
-            else "pi"
-            if protocol_file.stem == "rtl_study_v7"
-            else "v9"
-            if protocol_file.stem == "rtl_study_v9"
-            else "predictor"
-        )
-        / revision
-    )
+    cache = {
+        "rtl_study_v6": "readout",
+        "rtl_study_v7": "pi",
+        "rtl_study_v8": "predictor",
+        "rtl_study_v9": "v9",
+    }
+    root = ROOT / "build" / cache[protocol_file.stem] / revision
     root.mkdir(parents=True, exist_ok=True)
 
     def trial(key):

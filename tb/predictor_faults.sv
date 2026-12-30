@@ -19,6 +19,10 @@ module fault_bench;
             @(negedge clk); wr=0;
         end
     endtask
+    always @(negedge clk)
+        if (reset_n && cause != 0 && pwm !== 0)
+            $fatal(1,"PWM active with fault");
+
     task trip(input [11:0] value, input [4:0] expected);
         begin
             reset_n=0; valid=1; code=1500;
@@ -29,11 +33,33 @@ module fault_bench;
             @(negedge clk);
             if (dut.predictor.filled !== 3 || duty !== 256 || cause !== 0)
                 $fatal(1,"failed to establish active feedback");
+            // Exercise both correction limits before tripping on raw data.
+            code=900;
+            #1 if (dut.feedback_q6 !== 516) $fatal(1,"negative limit");
+            @(posedge accepted); @(negedge clk);
+            code=1500;
+            #1 if (dut.feedback_q6 !== 1884) $fatal(1,"positive limit");
+            @(posedge accepted); @(negedge clk);
             code=value;
             valid=(expected!=4);
             repeat(55) @(negedge clk);
             if (cause !== expected || duty !== 0 || pwm !== 0 || dut.predictor.filled !== 0)
                 $fatal(1,"fault %d expected %d",cause,expected);
+            write(8'h24,32'h5442_c1ea);
+            if (cause !== expected) $fatal(1,"cleared with invalid input");
+            valid=1; code=1500;
+            write(8'h24,32'h5442_c1eb);
+            if (cause !== expected) $fatal(1,"cleared with wrong key");
+            write(8'h24,32'h5442_c1ea);
+            if (cause !== 0 || dut.predictor.filled !== 0)
+                $fatal(1,"failed safe clear");
+            repeat(3) begin
+                code=code+10;
+                #1 if (dut.feedback_q6 !== code) $fatal(1,"stale history");
+                @(posedge accepted); @(negedge clk);
+            end
+            if (dut.predictor.filled !== 3 || duty !== 256 || cause !== 0)
+                $fatal(1,"failed re-prime");
         end
     endtask
     initial begin
