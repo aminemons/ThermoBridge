@@ -130,6 +130,25 @@ To regenerate the [RTL archive](../reports/rtl_study_v8_raw.zip), [CSV](../repor
 Use `python scripts/render_predictor.py` in the report environment to regenerate the SVG and render the [Markdown report](../reports/rtl_study_v8.md) as a [PDF](../reports/rtl_study_v8.pdf).
 
 
+## V9 predictor robustness
+
+The [frozen protocol](../configs/rtl_study_v9.json) pairs unmodified PI with the v8 predictor. The [report](../reports/rtl_study_v9.md), [table](../reports/rtl_study_v9.csv) and [index](../reports/rtl_study_v9.json) include misses. Use the host environment with Icarus and cocotb. The verification command checks both programmed delays in the fault bench and replays the [archive](../reports/rtl_study_v9_raw.zip). Successful verification confirms evidence consistency even when the performance gate fails.
+
+```bash
+make verify-v9
+python scripts/render_v9.py
+```
+
+Use the report environment for the second command. For a fresh simulation use a separate clean checkout of 3c44553 and run `make study-v9` with the host environment activated. This writes new evidence under reports. To resume at that revision use `OPENBLAS_NUM_THREADS=1 python scripts/run_v9.py --resume --workers 8`. For a single case run the following from the project root.
+
+```bash
+python scripts/run_rtl_experiment.py --protocol configs/rtl_study_v9.json \
+  --case v9_01_over3 --arm predictor --heater-v 0.18 \
+  --kp-q14 1152 --ki-q14 48 --calibration-c 45 70
+```
+
+Each ZIP folder is case/millivolts/arm. The trace records the delivered ADC code and measured temperature. In metrics.json, case.ages repeats from interval zero, delay_samples is the maximum buffer age, programmed selects the predictor variant and feedback_q6 records its output. In the CSV, at_limit counts accepted corrections at either 6 °C bound. full_post counts full-duty commands in the 27 post-step intervals. ideal_rmse is the calculated no-anticipation reference. Reruns have new timestamps and run IDs. Compare trace bytes and feedback lists.
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.

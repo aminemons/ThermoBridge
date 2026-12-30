@@ -1,0 +1,52 @@
+{
+  "revision": "3c4455389836d9deddc530fc7475166a9922c394",
+  "sha256": "c6faba6f642b0bc9eaf0dbd8eb40e4b3b2e969777b209d25f3c2911279713fd3",
+  "summary": {
+    "primary": {
+      "n": 342,
+      "baseline": 131,
+      "predictor": 250,
+      "recovered": 154,
+      "lost": 35
+    },
+    "nominal": {
+      "n": 2,
+      "baseline": 1,
+      "predictor": 2,
+      "recovered": 1,
+      "lost": 0
+    },
+    "powered_faults": 0,
+    "matrix_pass": false,
+    "supplies": {
+      "150": {
+        "n": 114,
+        "baseline": 7,
+        "predictor": 17,
+        "recovered": 13,
+        "lost": 3
+      },
+      "171": {
+        "n": 114,
+        "baseline": 53,
+        "predictor": 92,
+        "recovered": 54,
+        "lost": 15
+      },
+      "180": {
+        "n": 114,
+        "baseline": 47,
+        "predictor": 84,
+        "recovered": 51,
+        "lost": 14
+      },
+      "189": {
+        "n": 114,
+        "baseline": 31,
+        "predictor": 74,
+        "recovered": 49,
+        "lost": 6
+      }
+    }
+  }
+}

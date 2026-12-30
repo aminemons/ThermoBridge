@@ -1,6 +1,12 @@
 # ThermoBridge checkpoint
 
-18 December 2026. V8 delay compensation verified in simulation.
+30 December 2026. V9 evidence verified. The predictor missed the robustness gate.
+
+- [Report](../reports/rtl_study_v9.md), [PDF](../reports/rtl_study_v9.pdf), [912 trials](../reports/rtl_study_v9.csv) and [commands](REPRODUCE.md#v9-predictor-robustness). Source 3c44553, verified at 0e9868d. The predictor passed 250/342 primary comparisons versus 131/342 for PI. The requirement was 325/342. No powered faults occurred.
+- With correct delay the predictor passed 112/114. Programming three samples for an actual delay of two yielded 3/57. Keep the variant experimental. The routed core and release criteria are unchanged.
+- Next, specify conversion age at the ADC interface, test an age-aware predictor with a fallback on fresh cases, then revisit SKY130A integration if the robustness gate passes.
+
+## Previous checkpoint, v8 delay compensation
 
 - [Report](../reports/rtl_study_v8.md), [all trials](../reports/rtl_study_v8.csv) and [commands](REPRODUCE.md#v8-lightweight-delay-predictor). On the v8 schedule the separate predictor variant at `bbeb61e` passed 40/40 at 0.18 V versus 34/40 for v7 gains alone. Both passed 13/40 at 0.15 V. The original routed RTL and release gates are unchanged.
 - Next, test uncertainty in the assumed delay and conversion gain, verify SKY130A timing and area of the variant, and quantify the heating-rate limit at 0.15 V. The generic cell comparison does not establish physical closure.
