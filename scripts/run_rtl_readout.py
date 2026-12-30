@@ -229,6 +229,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             "thermobridge-predictor-v8",
             "thermobridge-robustness-v9",
             "thermobridge-age-v10",
+            "thermobridge-timestamp-v11",
         ):
             from scripts.run_rtl_pi import check_duty
 
@@ -236,7 +237,13 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 m["protocol"] == p["protocol"] and not m["training_only"],
                 "evaluation protocol",
             )
-            if arm == "adaptive":
+            if arm == "timestamp":
+                from scripts.run_v11 import audit_time
+
+                audit_time(
+                    trace, case, m, manifest, decision["registers"], gains(p, arm)
+                )
+            elif arm == "adaptive":
                 from scripts.run_v10 import audit_age
 
                 audit_age(
@@ -292,7 +299,9 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             extra.update(
                 qualified=modes.count(1), held=modes.count(2), fallback=modes.count(0)
             )
-            if arm == "adaptive":
+            if "no_stamp" in case:
+                extra["stamped"] = modes.count(3)
+            if arm in ("adaptive", "timestamp"):
                 extra["programmed"] = "dynamic"
     return {
         **extra,
@@ -307,6 +316,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 "thermobridge-predictor-v8",
                 "thermobridge-robustness-v9",
                 "thermobridge-age-v10",
+                "thermobridge-timestamp-v11",
             )
             else {}
         ),
@@ -422,6 +432,11 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
                     baselines.setdefault(key, data["trace.csv"]) == data["trace.csv"],
                     "programmed delay affected baseline",
                 )
+            if "stamped" in rows[-1]:
+                from scripts.run_v11 import verify_controls
+
+                verify_controls(rows[-1], data["trace.csv"], age_controls)
+                continue
             if "held" in rows[-1] and rows[-1]["timing"] in (
                 "three",
                 "burst",
@@ -501,6 +516,7 @@ def run(
         "rtl_study_v8": "predictor",
         "rtl_study_v9": "v9",
         "rtl_study_v10": "v10",
+        "rtl_study_v11": "v11",
     }
     root = ROOT / "build" / cache[protocol_file.stem] / revision
     root.mkdir(parents=True, exist_ok=True)

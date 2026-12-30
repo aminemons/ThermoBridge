@@ -70,7 +70,7 @@ def audit_age(trace, case, metrics, manifest, registers, gains):
         if row["sample_valid"] != "1":
             filt.sample(0, False)
             continue
-        tag = 0 if i in unavailable else ages[i % len(ages)]
+        tag = 0 if i in unavailable else case.get("wrong_tag") or ages[i % len(ages)]
         expected.append([tag, *filt.sample(tag, not int(row["fault_cause"]))])
     require(metrics["age_log"] == expected, "age or fallback mismatch")
     check_feedback(

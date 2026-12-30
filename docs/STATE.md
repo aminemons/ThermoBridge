@@ -1,6 +1,12 @@
 # ThermoBridge checkpoint
 
-30 December 2026. V10 age-aware prediction verified in simulation. The tracking gate remains open.
+30 December 2026. V11 timestamp prediction verified in simulation. The blended fallback missed the gate.
+
+- [Report](../reports/rtl_study_v11.md), [PDF](../reports/rtl_study_v11.pdf), [1,672 trials](../reports/rtl_study_v11.csv) and [commands](REPRODUCE.md#v11-acquisition-timestamps-and-fallback). Source e42d510, repeat ee8be39. V11 passed 562/627 versus 514/627 for v10 on this schedule. The 95% requirement was 596. Zero powered faults.
+- Correct timestamps recovered 55 wrong-tag misses. During full timing loss the blend lost 41 one-sample passes and recovered eight three-sample cases. Retain both variants as experimental. The external timestamp source is modeled.
+- Next, pair timestamps with the v10 fixed fallback, test plausible incorrect stamps and freeze a new evaluation before deciding on physical integration.
+
+## Previous checkpoint, v10 age-aware prediction
 
 - [Report](../reports/rtl_study_v10.md), [PDF](../reports/rtl_study_v10.pdf), [912 trials](../reports/rtl_study_v10.csv) and [commands](REPRODUCE.md#v10-age-aware-prediction-and-fallback). Source c21b55f, verification 9dff2ab. V10 passed 301/342 primary comparisons versus 250/342 for fixed two. No primary passes were lost. The 95% requirement was 325. Neither arm raised a powered fault.
 - Missing tags from startup account for 27 misses and jitter for ten. V10 needs synchronous age metadata. Generic synthesis adds 4.8% over fixed two. Physical integration remains unverified.

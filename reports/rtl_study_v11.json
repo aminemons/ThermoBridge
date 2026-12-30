@@ -1,0 +1,131 @@
+{
+  "revision": "e42d51072982fcb87df7ab29f647cdd55d21c263",
+  "sha256": "ce158c6ff9d24fb615e041898e1c1a54bb4807702b6aac3721b937e08ef3bbd6",
+  "summary": {
+    "primary": {
+      "n": 627,
+      "v10": 514,
+      "timestamp": 562,
+      "recovered": 90,
+      "lost": 42
+    },
+    "nominal": {
+      "n": 3,
+      "v10": 3,
+      "timestamp": 3,
+      "recovered": 0,
+      "lost": 0
+    },
+    "powered_faults": 0,
+    "matrix_pass": false,
+    "timing": {
+      "bad_stamp": {
+        "n": 57,
+        "v10": 56,
+        "timestamp": 56,
+        "recovered": 0,
+        "lost": 0
+      },
+      "blind1": {
+        "n": 57,
+        "v10": 56,
+        "timestamp": 15,
+        "recovered": 0,
+        "lost": 41
+      },
+      "blind2": {
+        "n": 57,
+        "v10": 57,
+        "timestamp": 57,
+        "recovered": 0,
+        "lost": 0
+      },
+      "blind3": {
+        "n": 57,
+        "v10": 30,
+        "timestamp": 38,
+        "recovered": 8,
+        "lost": 0
+      },
+      "no_tag": {
+        "n": 57,
+        "v10": 30,
+        "timestamp": 56,
+        "recovered": 26,
+        "lost": 0
+      },
+      "one": {
+        "n": 57,
+        "v10": 57,
+        "timestamp": 57,
+        "recovered": 0,
+        "lost": 0
+      },
+      "shift": {
+        "n": 57,
+        "v10": 57,
+        "timestamp": 56,
+        "recovered": 0,
+        "lost": 1
+      },
+      "three": {
+        "n": 57,
+        "v10": 56,
+        "timestamp": 56,
+        "recovered": 0,
+        "lost": 0
+      },
+      "two": {
+        "n": 57,
+        "v10": 57,
+        "timestamp": 57,
+        "recovered": 0,
+        "lost": 0
+      },
+      "vary": {
+        "n": 57,
+        "v10": 56,
+        "timestamp": 57,
+        "recovered": 1,
+        "lost": 0
+      },
+      "wrong_tag": {
+        "n": 57,
+        "v10": 2,
+        "timestamp": 57,
+        "recovered": 55,
+        "lost": 0
+      }
+    },
+    "supplies": {
+      "150": {
+        "n": 209,
+        "v10": 36,
+        "timestamp": 35,
+        "recovered": 7,
+        "lost": 8
+      },
+      "171": {
+        "n": 209,
+        "v10": 184,
+        "timestamp": 198,
+        "recovered": 23,
+        "lost": 9
+      },
+      "180": {
+        "n": 209,
+        "v10": 174,
+        "timestamp": 189,
+        "recovered": 30,
+        "lost": 15
+      },
+      "189": {
+        "n": 209,
+        "v10": 156,
+        "timestamp": 175,
+        "recovered": 37,
+        "lost": 18
+      }
+    }
+  }
+}
