@@ -433,17 +433,9 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
                     "programmed delay affected baseline",
                 )
             if "stamped" in rows[-1]:
-                if k[2] == "timestamp" and rows[-1]["timing"] in (
-                    "one",
-                    "two",
-                    "three",
-                    "bad_stamp",
-                ):
-                    require(
-                        data["trace.csv"]
-                        == z.read(folder((*k[:2], "adaptive")) + "trace.csv"),
-                        "stable timing regression",
-                    )
+                from scripts.run_v11 import verify_controls
+
+                verify_controls(rows[-1], data["trace.csv"], age_controls)
                 continue
             if "held" in rows[-1] and rows[-1]["timing"] in (
                 "three",

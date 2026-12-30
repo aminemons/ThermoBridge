@@ -134,6 +134,23 @@ def audit_time(trace, case, m, manifest, registers, gains):
     )
 
 
+def verify_controls(row, trace, controls):
+    """Identical plant, timing and effective prediction must give identical traces."""
+    timing = row["timing"]
+    if row["arm"] == "timestamp":
+        timing = {"no_tag": "three", "wrong_tag": "two"}.get(timing, timing)
+    elif timing in ("no_tag", "blind3"):
+        timing = "untagged"
+    if timing == "bad_stamp":
+        timing = "three"
+    if timing in ("one", "two", "three", "untagged"):
+        key = row["profile"], row["mv"], timing
+        actual = hashlib.sha256(trace).digest()
+        require(
+            controls.setdefault(key, actual) == actual, "paired timing control mismatch"
+        )
+
+
 def summary(rows):
     p = json.loads(PROTOCOL.read_text())
     base = {(r["case"], r["mv"]): r["passed"] for r in rows if r["arm"] == "adaptive"}
