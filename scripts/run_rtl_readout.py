@@ -411,6 +411,7 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
             "archive membership",
         )
         baselines = {}
+        age_controls = {}
         for k in slots(p):
             data = {f: z.read(folder(k) + f) for f in FILES}
             rows.append(audit(k, p, data, index["revision"], protocol_file))
@@ -421,6 +422,19 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
                     baselines.setdefault(key, data["trace.csv"]) == data["trace.csv"],
                     "programmed delay affected baseline",
                 )
+            if "held" in rows[-1] and rows[-1]["timing"] in (
+                "three",
+                "burst",
+                "absent",
+            ):
+                row = rows[-1]
+                if row["arm"] == "predictor" or row["timing"] != "absent":
+                    key = row["profile"], row["mv"], row["arm"]
+                    require(
+                        age_controls.setdefault(key, data["trace.csv"])
+                        == data["trace.csv"],
+                        "unexpected effect of metadata loss on held or fixed control",
+                    )
             if k[2] == "adaptive" and rows[-1]["timing"] in ("absent", "two", "jitter"):
                 require(
                     data["trace.csv"]
