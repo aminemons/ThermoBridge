@@ -230,6 +230,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             "thermobridge-robustness-v9",
             "thermobridge-age-v10",
             "thermobridge-timestamp-v11",
+            "thermobridge-fallback-v12",
         ):
             from scripts.run_rtl_pi import check_duty
 
@@ -237,7 +238,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 m["protocol"] == p["protocol"] and not m["training_only"],
                 "evaluation protocol",
             )
-            if arm == "timestamp":
+            if arm in ("timestamp", "fixed"):
                 from scripts.run_v11 import audit_time
 
                 audit_time(
@@ -301,7 +302,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             )
             if "no_stamp" in case:
                 extra["stamped"] = modes.count(3)
-            if arm in ("adaptive", "timestamp"):
+            if arm in ("adaptive", "timestamp", "fixed"):
                 extra["programmed"] = "dynamic"
     return {
         **extra,
@@ -317,6 +318,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 "thermobridge-robustness-v9",
                 "thermobridge-age-v10",
                 "thermobridge-timestamp-v11",
+                "thermobridge-fallback-v12",
             )
             else {}
         ),
@@ -432,6 +434,10 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
                     baselines.setdefault(key, data["trace.csv"]) == data["trace.csv"],
                     "programmed delay affected baseline",
                 )
+            if p["protocol"] == "thermobridge-fallback-v12":
+                from scripts.run_v12 import verify_controls
+                verify_controls(rows[-1], data["trace.csv"], age_controls)
+                continue
             if "stamped" in rows[-1]:
                 from scripts.run_v11 import verify_controls
 
@@ -517,6 +523,7 @@ def run(
         "rtl_study_v9": "v9",
         "rtl_study_v10": "v10",
         "rtl_study_v11": "v11",
+        "rtl_study_v12": "v12",
     }
     root = ROOT / "build" / cache[protocol_file.stem] / revision
     root.mkdir(parents=True, exist_ok=True)
