@@ -149,6 +149,27 @@ python scripts/run_rtl_experiment.py --protocol configs/rtl_study_v9.json \
 
 Each ZIP folder is case/millivolts/arm. The trace records the delivered ADC code and measured temperature. In metrics.json, case.ages repeats from interval zero, delay_samples is the maximum buffer age, programmed selects the predictor variant and feedback_q6 records its output. In the CSV, at_limit counts accepted corrections at either 6 °C bound. full_post counts full-duty commands in the 27 post-step intervals. ideal_rmse is the calculated no-anticipation reference. Reruns have new timestamps and run IDs. Compare trace bytes and feedback lists.
 
+## V10 age-aware prediction and fallback
+
+The [frozen v10 protocol](../configs/rtl_study_v10.json) compares a fixed two-sample predictor (`predictor`) with the experimental age input (`adaptive`). Read the [report](../reports/rtl_study_v10.md), [trial table](../reports/rtl_study_v10.csv) and [index](../reports/rtl_study_v10.json). Verification checks evidence consistency. Read `summary.matrix_pass` separately for the performance decision.
+
+```bash
+make verify-v10
+python scripts/render_v10.py
+```
+
+Use the host environment with Icarus and cocotb for verification and the report environment for rendering. From a separate clean checkout of c21b55f, run `make study-v10` to regenerate all 912 slots. For an interrupted job use `OPENBLAS_NUM_THREADS=1 python scripts/run_v10.py --resume --workers 8` at the same revision. To run one adaptive case use the following command.
+
+```bash
+python scripts/run_rtl_experiment.py --protocol configs/rtl_study_v10.json \
+  --case a01_burst --arm adaptive --heater-v 0.18 \
+  --kp-q14 1152 --ki-q14 48 --calibration-c 45 70
+```
+
+The [archive](../reports/rtl_study_v10_raw.zip) uses case/millivolts/arm folders. Each adaptive metrics.json records age_log entries [tag, selected delay, mode] and feedback_q6 for accepted conversions. Tag 0 means metadata unavailable. Modes 0, 1 and 2 denote fallback, qualified and held. These counts in the CSV apply only to the adaptive arm. The 24 repeat checks cover a01 and a20, all six timings and both arms at 180 mV. Compare trace.csv bytes, feedback_q6 and age_log, excluding timestamps and run IDs.
+
+Run `PYTHON=python bash scripts/synth_age.sh` to emit both tops under build/v10-synth and compare flattened generic logic using the local IIC-OSIC image. See the [log](../reports/rtl_study_v10_synth.log.gz) for its ID and Yosys version. The age-aware top includes an additional synchronous two-bit adc_age input. Compile with rtl/age_selector.sv and rtl/delay_predictor.sv and define SYNTHESIS outside simulation. External logic must supply the tag together with adc_code and adc_valid. A missing conversion must deassert adc_valid even if a previous tag is available.
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.

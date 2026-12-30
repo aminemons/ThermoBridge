@@ -1,6 +1,12 @@
 # ThermoBridge checkpoint
 
-30 December 2026. V9 evidence verified. The predictor missed the robustness gate.
+30 December 2026. V10 age-aware prediction verified in simulation. The tracking gate remains open.
+
+- [Report](../reports/rtl_study_v10.md), [PDF](../reports/rtl_study_v10.pdf), [912 trials](../reports/rtl_study_v10.csv) and [commands](REPRODUCE.md#v10-age-aware-prediction-and-fallback). Source c21b55f, verification 9dff2ab. V10 passed 301/342 primary comparisons versus 250/342 for fixed two. No primary passes were lost. The 95% requirement was 325. Neither arm raised a powered fault.
+- Missing tags from startup account for 27 misses and jitter for ten. V10 needs synchronous age metadata. Generic synthesis adds 4.8% over fixed two. Physical integration remains unverified.
+- Next, test acquisition timestamps, compare fallback strategies for long outages and stress wrong tags or changing age during a dropout on fresh cases.
+
+## Previous checkpoint, v9 predictor robustness
 
 - [Report](../reports/rtl_study_v9.md), [PDF](../reports/rtl_study_v9.pdf), [912 trials](../reports/rtl_study_v9.csv) and [commands](REPRODUCE.md#v9-predictor-robustness). Source 3c44553, verified at 0e9868d. The predictor passed 250/342 primary comparisons versus 131/342 for PI. The requirement was 325/342. No powered faults occurred.
 - With correct delay the predictor passed 112/114. Programming three samples for an actual delay of two yielded 3/57. Keep the variant experimental. The routed core and release criteria are unchanged.

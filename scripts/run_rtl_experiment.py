@@ -1,12 +1,22 @@
 """Run a dedicated cocotb loop; accept only this invocation's verified output."""
-from datetime import datetime,timezone
-from pathlib import Path
-import argparse,json,os,platform,subprocess,sys,xml.etree.ElementTree as ET
+import argparse
+import json
+import os
+import platform
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 from importlib.metadata import version
+from pathlib import Path
+
 from cocotb_tools.runner import get_runner
+
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.run_manifest import write_manifest
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--case');parser.add_argument('--kp-q14',type=int);parser.add_argument('--ki-q14',type=int)
@@ -14,7 +24,7 @@ def main():
     parser.add_argument('--calibration-c', type=float, nargs=2, metavar=('LOW', 'HIGH'))
     parser.add_argument('--heater-v', type=float)
     parser.add_argument("--arm", choices=("C1","C2","C3","C4","baseline","tuned","predictor","adaptive"))
-    args=parser.parse_args();started=datetime.now(timezone.utc)
+    args=parser.parse_args();started=datetime.now(UTC)
     run_prefix = 'rtl-'
     extra={'PYTHONPATH':str(ROOT)+os.pathsep+str(ROOT/'tb')}
     inputs=[ROOT/p for p in ['rtl/thermobridge_top.sv','tb/test_experiment_bridge.py','tb/rtl_plant_bridge.py','src/physics/rc.py','src/sensing/readout.py','src/sensing/calibration.py','configs/evaluation_v1.json','configs/feedforward_lut.json','configs/rtl_tuned.json','scripts/run_rtl_experiment.py']]
@@ -33,13 +43,14 @@ def main():
     if args.case and protocol['protocol'] in ('thermobridge-readout-v6','thermobridge-pi-v7','thermobridge-predictor-v8','thermobridge-robustness-v9','thermobridge-age-v10'):
         fixed = protocol['fixed_controller']
         if suffix in ('v8','v9','v10'):
-            from scripts.run_rtl_predictor import variant, DIGEST
             from scripts.run_manifest import sha256_file
+            from scripts.run_rtl_predictor import DIGEST, variant
             if suffix == 'v9':
                 from scripts.run_v9 import DIGEST
                 inputs.extend([ROOT/'tb/v9_bridge.py', ROOT/'scripts/run_v9.py', ROOT/'src/control/fixed_point.py'])
             if suffix == 'v10':
-                from scripts.run_v10 import DIGEST, variant as age_variant
+                from scripts.run_v10 import DIGEST
+                from scripts.run_v10 import variant as age_variant
                 inputs.extend([ROOT/f for f in ('tb/v9_bridge.py','tb/v10_bridge.py','scripts/run_v10.py',
                     'src/control/fixed_point.py','rtl/age_selector.sv','rtl/v10_feedback.svh')])
             if sha256_file(path)!=DIGEST:
@@ -47,8 +58,8 @@ def main():
             inputs.extend([ROOT/'scripts/run_rtl_predictor.py', ROOT/'src/control/predictor.py',
                            ROOT/'rtl/v8_feedback.svh', ROOT/'rtl/delay_predictor.sv'])
         if suffix == 'v7':
-            from scripts.tune_pi import controller, LOCK, DIGEST
             from scripts.run_manifest import sha256_file
+            from scripts.tune_pi import DIGEST, LOCK, controller
             if sha256_file(path)!=DIGEST or case in protocol['training']:
                 parser.error("v7 requires a frozen evaluation case")
             fixed = controller(protocol, args.arm)
@@ -58,8 +69,8 @@ def main():
                 or args.calibration_c != fixed['calibration_c']):
             parser.error("study needs a frozen arm, supply and controller")
         run_prefix = 'rtl'+suffix[1:]+'-'
-        extra['THERMO_RTL_READOUT'] = json.dumps(dict(
-            label=args.arm, arm=protocol['arms'][args.arm], policy=protocol['policy']))
+        extra['THERMO_RTL_READOUT'] = json.dumps({
+            'label': args.arm, 'arm': protocol['arms'][args.arm], 'policy': protocol['policy']})
         inputs.extend([ROOT/'src/sensing/ranging.py', ROOT/'scripts/run_rtl_study.py'])
     elif args.arm:
         parser.error("--arm requires a readout protocol")

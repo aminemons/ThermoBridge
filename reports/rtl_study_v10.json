@@ -1,0 +1,96 @@
+{
+  "revision": "c21b55f79cebee1a70b02ef2628923b90c4264ad",
+  "sha256": "6b37407722136c1b1dee272f583198ff0b6c654eaf0ef9a97e63e5963c356080",
+  "summary": {
+    "primary": {
+      "n": 342,
+      "fixed": 250,
+      "adaptive": 301,
+      "recovered": 51,
+      "lost": 0
+    },
+    "nominal": {
+      "n": 3,
+      "fixed": 3,
+      "adaptive": 3,
+      "recovered": 0,
+      "lost": 0
+    },
+    "powered_faults": 0,
+    "matrix_pass": false,
+    "timing": {
+      "absent": {
+        "n": 57,
+        "fixed": 30,
+        "adaptive": 30,
+        "recovered": 0,
+        "lost": 0
+      },
+      "burst": {
+        "n": 57,
+        "fixed": 30,
+        "adaptive": 55,
+        "recovered": 25,
+        "lost": 0
+      },
+      "jitter": {
+        "n": 57,
+        "fixed": 47,
+        "adaptive": 47,
+        "recovered": 0,
+        "lost": 0
+      },
+      "one": {
+        "n": 57,
+        "fixed": 56,
+        "adaptive": 57,
+        "recovered": 1,
+        "lost": 0
+      },
+      "three": {
+        "n": 57,
+        "fixed": 30,
+        "adaptive": 55,
+        "recovered": 25,
+        "lost": 0
+      },
+      "two": {
+        "n": 57,
+        "fixed": 57,
+        "adaptive": 57,
+        "recovered": 0,
+        "lost": 0
+      }
+    },
+    "supplies": {
+      "150": {
+        "n": 114,
+        "fixed": 18,
+        "adaptive": 22,
+        "recovered": 6,
+        "lost": 2
+      },
+      "171": {
+        "n": 114,
+        "fixed": 103,
+        "adaptive": 110,
+        "recovered": 7,
+        "lost": 0
+      },
+      "180": {
+        "n": 114,
+        "fixed": 88,
+        "adaptive": 104,
+        "recovered": 16,
+        "lost": 0
+      },
+      "189": {
+        "n": 114,
+        "fixed": 59,
+        "adaptive": 87,
+        "recovered": 28,
+        "lost": 0
+      }
+    }
+  }
+}
