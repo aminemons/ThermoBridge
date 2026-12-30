@@ -228,6 +228,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             "thermobridge-pi-v7",
             "thermobridge-predictor-v8",
             "thermobridge-robustness-v9",
+            "thermobridge-age-v10",
         ):
             from scripts.run_rtl_pi import check_duty
 
@@ -235,7 +236,13 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 m["protocol"] == p["protocol"] and not m["training_only"],
                 "evaluation protocol",
             )
-            if arm == "predictor":
+            if arm == "adaptive":
+                from scripts.run_v10 import audit_age
+
+                audit_age(
+                    trace, case, m, manifest, decision["registers"], gains(p, arm)
+                )
+            elif arm == "predictor":
                 from scripts.run_rtl_predictor import check_feedback, verify_top
 
                 verify_top(
@@ -280,6 +287,13 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
         from scripts.run_v9 import diagnostics
 
         extra = diagnostics(case, mv, trace, m)
+        if "missing" in case:
+            modes = [item[2] for item in m.get("age_log", [])]
+            extra.update(
+                qualified=modes.count(1), held=modes.count(2), fallback=modes.count(0)
+            )
+            if arm == "adaptive":
+                extra["programmed"] = "dynamic"
     return {
         **extra,
         **(
@@ -292,6 +306,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                 "thermobridge-pi-v7",
                 "thermobridge-predictor-v8",
                 "thermobridge-robustness-v9",
+                "thermobridge-age-v10",
             )
             else {}
         ),
@@ -406,6 +421,12 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
                     baselines.setdefault(key, data["trace.csv"]) == data["trace.csv"],
                     "programmed delay affected baseline",
                 )
+            if k[2] == "adaptive" and rows[-1]["timing"] in ("absent", "two", "jitter"):
+                require(
+                    data["trace.csv"]
+                    == z.read(folder((*k[:2], "predictor")) + "trace.csv"),
+                    "fixed fallback equivalence",
+                )
             if k[2] != "predictor":
                 continue
             case = json.loads(data["metrics.json"])["case"]
@@ -465,6 +486,7 @@ def run(
         "rtl_study_v7": "pi",
         "rtl_study_v8": "predictor",
         "rtl_study_v9": "v9",
+        "rtl_study_v10": "v10",
     }
     root = ROOT / "build" / cache[protocol_file.stem] / revision
     root.mkdir(parents=True, exist_ok=True)

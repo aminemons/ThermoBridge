@@ -21,6 +21,12 @@ DIGEST = "48d7570af3b498f8d5f3c1f87a72698656ba40b6bc3176f6ef6642179b30f8b3"
 
 def variant_source(delay):
     require(delay in (1, 2, 3), "unsupported sample delay")
+    return instrument(
+        (ROOT / "rtl/v8_feedback.svh").read_text().replace("V8_DELAY", str(delay))
+    )
+
+
+def instrument(hook):
     original = ROOT / "rtl/thermobridge_top.sv"
     require(
         sha256_file(original)
@@ -31,7 +37,6 @@ def variant_source(delay):
     anchor = "    wire signed [16:0] error_wide"
     operand = "$signed({calibrated_temp[15], calibrated_temp})"
     require(source.count(anchor) == source.count(operand) == 1, "PI insertion point")
-    hook = (ROOT / "rtl/v8_feedback.svh").read_text().replace("V8_DELAY", str(delay))
     return source.replace(anchor, hook + anchor).replace(
         operand, "$signed({feedback_q6[15], feedback_q6})"
     )
@@ -52,7 +57,8 @@ def variant(build, delay):
 
 
 def check_feedback(trace, registers, gains, delay, observations):
-    model = Predictor(delay)
+    dynamic = isinstance(delay, list)
+    model = Predictor(2 if dynamic else delay)
     pi = PIState()
     n = 0
     for row in trace:
@@ -62,6 +68,8 @@ def check_feedback(trace, registers, gains, delay, observations):
         code = int(row["adc_code"])
         raw = calibrate(code, *registers)
         trip = code in (0, 4095) or raw >= 110 * 64
+        if dynamic:
+            model.delay = delay[n]
         predicted = model.sample(raw, pi.duty_q8, not trip)
         require(
             n < len(observations) and observations[n] == predicted, "feedback mismatch"
