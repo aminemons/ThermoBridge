@@ -55,3 +55,11 @@ study-predictor:
 	$(PYTHON) scripts/run_rtl_predictor.py --run
 verify-predictor:
 	$(PYTHON) scripts/run_rtl_predictor.py --verify
+
+.PHONY: test-v9 study-v9 verify-v9
+test-v9:
+	$(PYTHON) -m pytest -q tests/test_v9.py
+study-v9:
+	OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_v9.py --run --workers 8
+verify-v9: test-v9
+	$(PYTHON) scripts/run_v9.py --verify

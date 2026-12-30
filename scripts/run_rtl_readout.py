@@ -91,12 +91,18 @@ def replay_cycle(trace, case, mv, device, setting):
         heater_r_ohm=device.r0_ohm,
         r_tcr_per_k=device.tcr_per_k,
     )
-    sensor = HeaterReadout(configured(device, setting), case["seed"])
+    config = configured(device, setting)
+    if "ages" in case:
+        config = replace(config, delay_samples=0)
+    sensor = HeaterReadout(config, case["seed"])
+    conversions = []
     temp = plant.ambient_c
     for _ in range(device.delay_samples + 1):
-        observation = sensor.sample(temp, 1 / 256)
+        conversions.append(sensor.sample(temp, 1 / 256))
     latched = False
-    for row in trace:
+    ages = case.get("ages", [0])
+    for i, row in enumerate(trace):
+        observation = conversions[-1 - ages[i % len(ages)]]
         enabled = row["phase"] != "cooldown" and not latched
         if enabled:
             require(
@@ -120,7 +126,7 @@ def replay_cycle(trace, case, mv, device, setting):
             "plant replay",
         )
         temp = plant.step(temp, applied, 0.001)
-        observation = sensor.sample(temp, applied)
+        conversions.append(sensor.sample(temp, applied))
         power = (
             device.excitation_v**2
             / (device.divider_reference_ohm + sensor.resistance(temp))
@@ -189,6 +195,7 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
     require(m["status"] == decision["status"], "startup status")
     trace = list(csv.DictReader(io.StringIO(data["trace.csv"].decode())))
     ready = m["status"] == "ready"
+    programmed = case.get("programmed", case["delay_samples"])
     if ready:
         r = m["readout"]
         require(
@@ -217,7 +224,11 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
             )
         replay_cycle(trace, case, mv, device, decision["setting"])
         verify_trace(trace, m, p["robustness"])
-        if p["protocol"] in ("thermobridge-pi-v7", "thermobridge-predictor-v8"):
+        if p["protocol"] in (
+            "thermobridge-pi-v7",
+            "thermobridge-predictor-v8",
+            "thermobridge-robustness-v9",
+        ):
             from scripts.run_rtl_pi import check_duty
 
             require(
@@ -231,14 +242,14 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
                     manifest["input_sha256"][
                         f"build/rtl-experiment/{m['run_id']}/thermobridge_v8.sv"
                     ],
-                    case["delay_samples"],
+                    programmed,
                 )
 
                 check_feedback(
                     trace,
                     decision["registers"],
                     gains(p, arm),
-                    case["delay_samples"],
+                    programmed,
                     m["feedback_q6"],
                 )
             else:
@@ -264,13 +275,24 @@ def audit(key, p, data, revision, protocol_file=PROTOCOL):
         )
         checks = {}
     gain, uv = decision["setting"] or (None, None)
+    extra = {}
+    if "ages" in case:
+        from scripts.run_v9 import diagnostics
+
+        extra = diagnostics(case, mv, trace, m)
     return {
+        **extra,
         **(
             {
                 "matched": case.get("matched"),
                 **{k: v for k, v in gains(p, arm).items() if k != "calibration_c"},
             }
-            if p["protocol"] in ("thermobridge-pi-v7", "thermobridge-predictor-v8")
+            if p["protocol"]
+            in (
+                "thermobridge-pi-v7",
+                "thermobridge-predictor-v8",
+                "thermobridge-robustness-v9",
+            )
             else {}
         ),
         "case": cid,
@@ -373,13 +395,21 @@ def verify(report, protocol_file=PROTOCOL, protocol_digest=DIGEST, summary=summa
             == sorted(folder(k) + f for k in slots(p) for f in FILES),
             "archive membership",
         )
+        baselines = {}
         for k in slots(p):
             data = {f: z.read(folder(k) + f) for f in FILES}
             rows.append(audit(k, p, data, index["revision"], protocol_file))
-            if (
-                k[2] == "predictor"
-                and json.loads(data["metrics.json"])["case"]["delay_samples"] == 1
-            ):
+            if "age_pattern" in rows[-1] and k[2] == "baseline":
+                row = rows[-1]
+                key = row["profile"], row["mv"], row["age_pattern"]
+                require(
+                    baselines.setdefault(key, data["trace.csv"]) == data["trace.csv"],
+                    "programmed delay affected baseline",
+                )
+            if k[2] != "predictor":
+                continue
+            case = json.loads(data["metrics.json"])["case"]
+            if case.get("programmed", case["delay_samples"]) == 1:
                 require(
                     data["trace.csv"]
                     == z.read(folder((*k[:2], "baseline")) + "trace.csv"),
@@ -430,18 +460,13 @@ def run(
         ],
         check=True,
     )
-    root = (
-        ROOT
-        / "build"
-        / (
-            "readout"
-            if protocol_file == PROTOCOL
-            else "pi"
-            if protocol_file.stem == "rtl_study_v7"
-            else "predictor"
-        )
-        / revision
-    )
+    cache = {
+        "rtl_study_v6": "readout",
+        "rtl_study_v7": "pi",
+        "rtl_study_v8": "predictor",
+        "rtl_study_v9": "v9",
+    }
+    root = ROOT / "build" / cache[protocol_file.stem] / revision
     root.mkdir(parents=True, exist_ok=True)
 
     def trial(key):
