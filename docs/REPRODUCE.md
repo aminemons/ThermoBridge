@@ -170,6 +170,34 @@ The [archive](../reports/rtl_study_v10_raw.zip) uses case/millivolts/arm folders
 
 Run `PYTHON=python bash scripts/synth_age.sh` to emit both tops under build/v10-synth and compare flattened generic logic using the local IIC-OSIC image. See the [log](../reports/rtl_study_v10_synth.log.gz) for its ID and Yosys version. The age-aware top includes an additional synchronous two-bit adc_age input. Compile with rtl/age_selector.sv and rtl/delay_predictor.sv and define SYNTHESIS outside simulation. External logic must supply the tag together with adc_code and adc_valid. A missing conversion must deassert adc_valid even if a previous tag is available.
 
+## V11 acquisition timestamps and fallback
+
+The [frozen protocol](../configs/rtl_study_v11.json) compares the v10 age-aware controller (`adaptive`) with v11 (`timestamp`). See the [report](../reports/rtl_study_v11.md), [all trials](../reports/rtl_study_v11.csv), [results](../reports/rtl_study_v11.json) and [raw evidence](../reports/rtl_study_v11_raw.zip). The audit checks evidence consistency, including paired controls. The performance decision is recorded separately as `summary.matrix_pass`.
+
+```bash
+make verify-v11
+python scripts/render_v11.py
+PYTHON=python bash scripts/synth_time.sh
+```
+
+Use the host environment for the first command, the report environment for the second and the local IIC-OSIC Docker image for the third. The [synthesis log](../reports/rtl_study_v11_synth.log.gz) identifies the image and tool version. The script generates both tops under build/v11-synth. Compile thermobridge_v11.sv with rtl/time_predictor.sv and rtl/age_selector.sv. Define SYNTHESIS to disable telemetry file output.
+
+In a separate clean checkout at e42d510, run `make study-v11` to regenerate the full matrix. For an interrupted study use `OPENBLAS_NUM_THREADS=1 python scripts/run_v11.py --resume --workers 8` from the same revision. To reproduce a single case use the following command.
+
+```bash
+python scripts/run_rtl_experiment.py --protocol configs/rtl_study_v11.json \
+  --case s01_wrong_tag --arm timestamp --heater-v 0.189 \
+  --kp-q14 1152 --ki-q14 48 --calibration-c 45 70
+```
+
+Each ZIP directory is case/millivolts/arm. For v11, metrics.json records age_log rows [tag, selected delay, mode, sample tick, acquisition tick, stamp valid] and feedback_q6 for every accepted conversion. Mode 3 selects a timestamp, 1 a qualified tag, 2 a held tag and 0 the blended fallback with selected delay 0. For v10 the first three fields retain their v10 meanings. The CSV counts these decisions under stamped, qualified, held and fallback. Compare trace.csv bytes and both arrays for repeat runs. The [repeat subset](../reports/rtl_study_v11_repeat.zip) uses s01 and s20 at 180 mV across all eleven schedules and both arms. The current verify-v11 target also replays the independent archive and checks all metrics except run IDs.
+
+### V11 timing interface
+
+The ADC and controller share a synchronous 1 ms timebase. Carry the 8-bit acquisition counter value through the ADC queue with the code. Drive adc_stamp and the current sample_tick in that same domain, stable at the acceptance edge. Assert stamp_valid only for a known stamp. Tag adc_age is the independent v10 age hint, with zero meaning unknown. If the conversion itself is missing, deassert adc_valid. Raw trips and stale-conversion shutdown take precedence over prediction.
+
+The external producer must invalidate old data before counter aliasing at 256 ticks. The timestamp input has no clock-domain synchronizer. The [simulation bridge](../tb/v11_bridge.py) models acquisition, buffering and delivery. No external timestamp hardware, CDC circuitry or queue is included in the synthesized top. The RTL rejects ages outside 1–3, and on consecutive trusted samples rejects backward stamp motion and a changed code at the same stamp. An apparently valid but incorrect stamp can still be accepted.
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.
