@@ -6,11 +6,13 @@ import json
 import os
 import sys
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts.run_manifest import sha256_file
 from scripts.run_rtl_predictor import check_feedback, instrument
-from scripts.run_rtl_readout import require, run, verify
+from scripts.run_rtl_readout import FILES, audit, folder, require, run, slots, verify
 from scripts.run_v10 import AgeFilter
 from src.control.fixed_point import sat
 
@@ -196,6 +198,41 @@ def summary(rows):
     }
 
 
+def verify_repeat():
+    """Replay an independent clean checkout, excluding only per-run metadata."""
+    protocol = json.loads(PROTOCOL.read_text())
+    repeat = REPORT.with_name("rtl_study_v11_repeat.zip")
+    require(
+        sha256_file(repeat)
+        == "3414fd019bb8fc7fce0d4bcfe8a1a77196bb4dffb561a5ed1f6d1398e07044c7",
+        "repeat archive hash",
+    )
+    revision = "ee8be3925a87a7038212dc8b8abfe9ca829f0775"
+    keys = [
+        k for k in slots(protocol) if k[1] == 180 and k[0].startswith(("s01_", "s20_"))
+    ]
+    with (
+        ZipFile(repeat) as z,
+        ZipFile(REPORT.with_name("rtl_study_v11_raw.zip")) as original,
+    ):
+        require(
+            sorted(z.namelist()) == sorted(folder(k) + f for k in keys for f in FILES),
+            "repeat membership",
+        )
+        for k in keys:
+            data = {f: z.read(folder(k) + f) for f in FILES}
+            audit(k, protocol, data, revision, PROTOCOL)
+            for f in ("trace.csv", "startup.json"):
+                require(data[f] == original.read(folder(k) + f), "repeat " + f)
+            first = json.loads(original.read(folder(k) + "metrics.json"))
+            second = json.loads(data["metrics.json"])
+            require(
+                first.pop("run_id") != second.pop("run_id") and first == second,
+                "repeat metrics",
+            )
+    print(f"Verified {len(keys)} repeat traces, startup records and metrics.")
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
@@ -206,6 +243,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.verify:
         verify(REPORT, PROTOCOL, DIGEST, summary)
+        verify_repeat()
     else:
         run(args.resume, args.workers, REPORT, PROTOCOL, DIGEST, summary)
     print(json.loads(REPORT.read_text())["summary"])
