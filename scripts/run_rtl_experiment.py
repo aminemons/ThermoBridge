@@ -30,13 +30,16 @@ def main():
         suffix = protocol['protocol'].rsplit('-', 1)[-1]
         run_prefix = {'v3':'rtl3-', 'v4':'rtl4-', 'v5':'rtl5-'}.get(suffix, 'rtl2-')
     extra['THERMO_RTL_READOUT'] = 'null'
-    if args.case and protocol['protocol'] in ('thermobridge-readout-v6','thermobridge-pi-v7','thermobridge-predictor-v8'):
+    if args.case and protocol['protocol'] in ('thermobridge-readout-v6','thermobridge-pi-v7','thermobridge-predictor-v8','thermobridge-robustness-v9'):
         fixed = protocol['fixed_controller']
-        if suffix == 'v8':
+        if suffix in ('v8','v9'):
             from scripts.run_rtl_predictor import variant, DIGEST
             from scripts.run_manifest import sha256_file
+            if suffix == 'v9':
+                from scripts.run_v9 import DIGEST
+                inputs.extend([ROOT/'tb/v9_bridge.py', ROOT/'scripts/run_v9.py', ROOT/'src/control/fixed_point.py'])
             if sha256_file(path)!=DIGEST:
-                parser.error("modified v8 protocol")
+                parser.error("modified predictor protocol")
             inputs.extend([ROOT/'scripts/run_rtl_predictor.py', ROOT/'src/control/predictor.py',
                            ROOT/'rtl/v8_feedback.svh', ROOT/'rtl/delay_predictor.sv'])
         if suffix == 'v7':
@@ -72,10 +75,11 @@ def main():
     runner=get_runner('icarus');build=ROOT/'build/rtl-experiment'/run_id
     sources = [ROOT/'rtl/thermobridge_top.sv']
     if args.arm == "predictor":
-        sources = [ROOT/'rtl/delay_predictor.sv', variant(build,case['delay_samples'])]
+        sources = [ROOT/'rtl/delay_predictor.sv', variant(build,case.get('programmed', case['delay_samples']))]
         inputs.append(sources[-1])
     runner.build(sources=sources,hdl_toplevel='thermobridge_top',build_dir=build,parameters={'CONTROL_DIV':32},always=True)
-    result_xml = runner.test(hdl_toplevel='thermobridge_top',test_module='tb.test_experiment_bridge',test_dir=build,build_dir=build,extra_env=extra)
+    module = 'tb.v9_bridge' if run_prefix == 'rtl9-' else 'tb.test_experiment_bridge'
+    result_xml = runner.test(hdl_toplevel='thermobridge_top',test_module=module,test_dir=build,build_dir=build,extra_env=extra)
     xml=ET.parse(result_xml).getroot()
     if not xml.findall('.//testcase') or xml.findall('.//failure') or xml.findall('.//error'):
         raise SystemExit('RTL-in-loop failed; no successful manifest was written.')
