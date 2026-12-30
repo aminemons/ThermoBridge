@@ -56,9 +56,10 @@ def variant(build, delay):
     return top
 
 
-def check_feedback(trace, registers, gains, delay, observations):
+def check_feedback(trace, registers, gains, delay, observations, *, model=None):
     dynamic = isinstance(delay, list)
-    model = Predictor(2 if dynamic else delay)
+    if model is None:
+        model = Predictor(2 if dynamic else delay)
     pi = PIState()
     n = 0
     for row in trace:
