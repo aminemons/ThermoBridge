@@ -198,6 +198,28 @@ The ADC and controller share a synchronous 1 ms timebase. Carry the 8-bit acquis
 
 The external producer must invalidate old data before counter aliasing at 256 ticks. The timestamp input has no clock-domain synchronizer. The [simulation bridge](../tb/v11_bridge.py) models acquisition, buffering and delivery. No external timestamp hardware, CDC circuitry or queue is included in the synthesized top. The RTL rejects ages outside 1–3, and on consecutive trusted samples rejects backward stamp motion and a changed code at the same stamp. An apparently valid but incorrect stamp can still be accepted.
 
+## V12 fixed fallback and incorrect timestamps
+
+The [frozen protocol](../configs/rtl_study_v12.json) compares v11 (`timestamp`) and v12 (`fixed`) on identical inputs. Review the [report](../reports/rtl_study_v12.md), [paired counts](../reports/rtl_study_v12.json), [trial table](../reports/rtl_study_v12.csv), [full archive](../reports/rtl_study_v12_raw.zip) and [repeat archive](../reports/rtl_study_v12_repeat.zip).
+
+```bash
+make verify-v12
+python scripts/render_v12.py
+PYTHON=python bash scripts/synth_fallback.sh
+```
+
+The host verification target runs the RTL vectors and safety tests, replays the 1,976 trials and compares 52 independent repeats. Check `summary.matrix_pass` separately for the performance decision. Rendering needs the report environment. Synthesis uses the local IIC-OSIC Docker image recorded in the [log](../reports/rtl_study_v12_synth.log.gz). Use the generated build/v12-synth/thermobridge_v11.sv top with rtl/age_selector.sv and exactly one predictor. Choose rtl/time_predictor.sv for v11 or build/v12-synth/fixed_predictor.sv for v12. Define SYNTHESIS to omit file logging.
+
+Regenerate the full study with `make study-v12` in a clean checkout of 019e839. Resume interrupted work at that revision with `OPENBLAS_NUM_THREADS=1 python scripts/run_v12.py --resume --workers 8`. Use the current branch to audit the published repeats. Their ZIP covers s01 and s20 across all 13 schedules and both arms at 180 mV. Reproduce a single case with the host Python environment.
+
+```bash
+python scripts/run_rtl_experiment.py --protocol configs/rtl_study_v12.json \
+  --case s01_false_two --arm fixed --heater-v 0.189 \
+  --kp-q14 1152 --ki-q14 48 --calibration-c 45 70
+```
+
+The v11 interface and ZIP paths still apply. In metrics.json, mode 0 and selected age 0 flag missing timing information. The fixed arm applies a two-sample correction in this mode. For false_two and false_three the suffix denotes true delay. The bridge subtracts or adds one tick respectively from the acquisition stamp for all 159 powered intervals. The age tag stays correct. Compare the age_log and feedback_q6 arrays, trace.csv and startup.json under case/millivolts/arm. Only the run ID may change in repeated metrics.
+
 ## Historical material
 
 `release/` preserves an earlier desktop runner/tests. Local `release_out/` and ZIP exports predate final conditional timing and are superseded. Canonical evidence is `reports/asic/summary.json` and `reports/release_snapshot.json`. `reports/asic/manifest.json` is a failed earlier attempt. Selected earlier failure manifests/metrics are retained under `results/history/`; bulky historical traces remain local.

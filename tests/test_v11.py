@@ -62,7 +62,7 @@ def test_tag_hold_then_blind():
     assert m.update(1, 1, False, 3, 10, 7, True, 1) == (0, 0, 1)
 
 
-def simulate(folder, top, *files):
+def simulate(folder, top, *files, predictor="rtl/time_predictor.sv"):
     subprocess.run(
         [
             "iverilog",
@@ -74,7 +74,7 @@ def simulate(folder, top, *files):
             "-o",
             folder / "test",
             "rtl/age_selector.sv",
-            "rtl/time_predictor.sv",
+            predictor,
             *files,
         ],
         check=True,
@@ -83,8 +83,11 @@ def simulate(folder, top, *files):
 
 
 def test_vectors(tmp_path):
+    vectors(tmp_path, TimeModel(), "rtl/time_predictor.sv")
+
+
+def vectors(tmp_path, model, predictor):
     rng = random.Random(71100)
-    model = TimeModel()
     lines = []
     now = 253
     for i in range(8192):
@@ -123,7 +126,7 @@ def test_vectors(tmp_path):
         )
         now = (now + tick) % 256
     (tmp_path / "vectors").write_text("\n".join(lines) + "\n")
-    simulate(tmp_path, "time_bench", "tb/time_vectors.sv")
+    simulate(tmp_path, "time_bench", "tb/time_vectors.sv", predictor=predictor)
 
 
 def test_faults(tmp_path):

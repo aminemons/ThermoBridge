@@ -1,5 +1,13 @@
 # ThermoBridge checkpoint
 
+30 December 2026. V12 improved fallback tracking in simulation and missed the adoption gate.
+
+- [Report](../reports/rtl_study_v12.md), [PDF](../reports/rtl_study_v12.pdf), [1,976 trials](../reports/rtl_study_v12.csv) and [commands](REPRODUCE.md#v12-fixed-fallback-and-incorrect-timestamps). Source 019e839. All 52 repeat traces matched. V12 passed 616/741 primary cases against 585 for v11 on this schedule. The gate required 704. Zero powered faults.
+- The fixed two-sample fallback gained 31 net passes during complete timing loss. Incorrect but plausible timestamps caused 84 of 125 misses. Neither design has routed timing or power evidence.
+- Next, define an independent check for conflicting timing inputs, freeze tests with each input wrong or missing, and compare against v12 before integration.
+
+## Previous checkpoint, v11 timestamps
+
 30 December 2026. V11 timestamp prediction verified in simulation. The blended fallback missed the gate.
 
 - [Report](../reports/rtl_study_v11.md), [PDF](../reports/rtl_study_v11.pdf), [1,672 trials](../reports/rtl_study_v11.csv) and [commands](REPRODUCE.md#v11-acquisition-timestamps-and-fallback). Source e42d510, repeat ee8be39. V11 passed 562/627 versus 514/627 for v10 on this schedule. The 95% requirement was 596. Zero powered faults.

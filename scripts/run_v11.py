@@ -43,6 +43,8 @@ def variant(build):
 
 
 class TimeModel:
+    fixed = False
+
     def __init__(self):
         self.tags = AgeFilter()
         self.history = []
@@ -77,7 +79,7 @@ class TimeModel:
             self.previous = (now, stamp, code)
         else:
             selected = legacy if mode else 0
-            correction = [(3 * d2 + d3) // 4, 0, d2, d3][selected]
+            correction = [d2 if self.fixed else (3 * d2 + d3) // 4, 0, d2, d3][selected]
             self.previous = None
         result = (
             sat(temp + max(-384, min(384, correction)), 16)
@@ -111,7 +113,7 @@ class Replay:
         age = c["ages"][i % len(c["ages"])]
         tag = 0 if active("missing") else c["wrong_tag"] or age
         now = (128 + i) % 256
-        stamp = (now - age + 8 * active("bad_stamp")) % 256
+        stamp = (now - age + c.get("offset_ticks", 8) * active("bad_stamp")) % 256
         present = int(not active("no_stamp"))
         sel, mode, result = self.model.update(
             temp, duty, valid, tag, now, stamp, present, int(row["adc_code"])
@@ -131,9 +133,18 @@ def audit_time(trace, case, m, manifest, registers, gains):
     )
     log = m["age_log"]
     require(len(log) == len(m["feedback_q6"]), "timestamp count")
-    check_feedback(
-        trace, registers, gains, None, m["feedback_q6"], model=Replay(case, trace, log)
-    )
+    replay = Replay(case, trace, log)
+    if m["arm"] == "fixed":
+        from scripts.run_v12 import predictor_source
+
+        path = f"build/rtl-experiment/{m['run_id']}/fixed_predictor.sv"
+        require(
+            manifest["input_sha256"][path]
+            == hashlib.sha256(predictor_source().encode()).hexdigest(),
+            "fixed predictor",
+        )
+        replay.model.fixed = True
+    check_feedback(trace, registers, gains, None, m["feedback_q6"], model=replay)
 
 
 def verify_controls(row, trace, controls):
@@ -153,17 +164,19 @@ def verify_controls(row, trace, controls):
         )
 
 
-def summary(rows):
-    p = json.loads(PROTOCOL.read_text())
-    base = {(r["case"], r["mv"]): r["passed"] for r in rows if r["arm"] == "adaptive"}
-    adaptive = [r for r in rows if r["arm"] == "timestamp"]
+def summary(
+    rows, protocol=PROTOCOL, baseline="adaptive", candidate="timestamp", reference="v10"
+):
+    p = json.loads(protocol.read_text())
+    base = {(r["case"], r["mv"]): r["passed"] for r in rows if r["arm"] == baseline}
+    adaptive = [r for r in rows if r["arm"] == candidate]
 
     def counts(group):
         pairs = [(base[r["case"], r["mv"]], r["passed"]) for r in group]
         return {
             "n": len(pairs),
-            "v10": sum(a for a, b in pairs),
-            "timestamp": sum(b for a, b in pairs),
+            reference: sum(a for a, b in pairs),
+            candidate: sum(b for a, b in pairs),
             "recovered": sum(b and not a for a, b in pairs),
             "lost": sum(a and not b for a, b in pairs),
         }
@@ -184,7 +197,7 @@ def summary(rows):
         "primary": stats,
         "nominal": nominal,
         "powered_faults": faults,
-        "matrix_pass": stats["timestamp"] * 100 >= p["minimum_percent"] * stats["n"]
+        "matrix_pass": stats[candidate] * 100 >= p["minimum_percent"] * stats["n"]
         and not nominal["lost"]
         and not faults,
         "timing": {
@@ -198,22 +211,22 @@ def summary(rows):
     }
 
 
-def verify_repeat():
+def verify_repeat(
+    report=REPORT,
+    protocol_file=PROTOCOL,
+    revision="ee8be3925a87a7038212dc8b8abfe9ca829f0775",
+    digest="3414fd019bb8fc7fce0d4bcfe8a1a77196bb4dffb561a5ed1f6d1398e07044c7",
+):
     """Replay an independent clean checkout, excluding only per-run metadata."""
-    protocol = json.loads(PROTOCOL.read_text())
-    repeat = REPORT.with_name("rtl_study_v11_repeat.zip")
-    require(
-        sha256_file(repeat)
-        == "3414fd019bb8fc7fce0d4bcfe8a1a77196bb4dffb561a5ed1f6d1398e07044c7",
-        "repeat archive hash",
-    )
-    revision = "ee8be3925a87a7038212dc8b8abfe9ca829f0775"
+    protocol = json.loads(protocol_file.read_text())
+    repeat = report.with_name(report.stem + "_repeat.zip")
+    require(sha256_file(repeat) == digest, "repeat archive hash")
     keys = [
         k for k in slots(protocol) if k[1] == 180 and k[0].startswith(("s01_", "s20_"))
     ]
     with (
         ZipFile(repeat) as z,
-        ZipFile(REPORT.with_name("rtl_study_v11_raw.zip")) as original,
+        ZipFile(report.with_name(report.stem + "_raw.zip")) as original,
     ):
         require(
             sorted(z.namelist()) == sorted(folder(k) + f for k in keys for f in FILES),
@@ -221,7 +234,7 @@ def verify_repeat():
         )
         for k in keys:
             data = {f: z.read(folder(k) + f) for f in FILES}
-            audit(k, protocol, data, revision, PROTOCOL)
+            audit(k, protocol, data, revision, protocol_file)
             for f in ("trace.csv", "startup.json"):
                 require(data[f] == original.read(folder(k) + f), "repeat " + f)
             first = json.loads(original.read(folder(k) + "metrics.json"))
