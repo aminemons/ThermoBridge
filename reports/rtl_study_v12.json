@@ -1,0 +1,145 @@
+{
+  "revision": "019e839c73e8511c5978fa9c3177d8fef73225e8",
+  "sha256": "8ddc6f0a673e82435528d1f2c9d20e6e80634b8919c947dec4e7e9f63ef10c7e",
+  "summary": {
+    "primary": {
+      "n": 741,
+      "v11": 585,
+      "fixed": 616,
+      "recovered": 39,
+      "lost": 8
+    },
+    "nominal": {
+      "n": 3,
+      "v11": 3,
+      "fixed": 3,
+      "recovered": 0,
+      "lost": 0
+    },
+    "powered_faults": 0,
+    "matrix_pass": false,
+    "timing": {
+      "bad_stamp": {
+        "n": 57,
+        "v11": 54,
+        "fixed": 54,
+        "recovered": 0,
+        "lost": 0
+      },
+      "blind1": {
+        "n": 57,
+        "v11": 18,
+        "fixed": 55,
+        "recovered": 37,
+        "lost": 0
+      },
+      "blind2": {
+        "n": 57,
+        "v11": 56,
+        "fixed": 57,
+        "recovered": 1,
+        "lost": 0
+      },
+      "blind3": {
+        "n": 57,
+        "v11": 35,
+        "fixed": 28,
+        "recovered": 1,
+        "lost": 8
+      },
+      "false_three": {
+        "n": 57,
+        "v11": 28,
+        "fixed": 28,
+        "recovered": 0,
+        "lost": 0
+      },
+      "false_two": {
+        "n": 57,
+        "v11": 2,
+        "fixed": 2,
+        "recovered": 0,
+        "lost": 0
+      },
+      "no_tag": {
+        "n": 57,
+        "v11": 54,
+        "fixed": 54,
+        "recovered": 0,
+        "lost": 0
+      },
+      "one": {
+        "n": 57,
+        "v11": 57,
+        "fixed": 57,
+        "recovered": 0,
+        "lost": 0
+      },
+      "shift": {
+        "n": 57,
+        "v11": 56,
+        "fixed": 56,
+        "recovered": 0,
+        "lost": 0
+      },
+      "three": {
+        "n": 57,
+        "v11": 54,
+        "fixed": 54,
+        "recovered": 0,
+        "lost": 0
+      },
+      "two": {
+        "n": 57,
+        "v11": 57,
+        "fixed": 57,
+        "recovered": 0,
+        "lost": 0
+      },
+      "vary": {
+        "n": 57,
+        "v11": 57,
+        "fixed": 57,
+        "recovered": 0,
+        "lost": 0
+      },
+      "wrong_tag": {
+        "n": 57,
+        "v11": 57,
+        "fixed": 57,
+        "recovered": 0,
+        "lost": 0
+      }
+    },
+    "supplies": {
+      "150": {
+        "n": 247,
+        "v11": 41,
+        "fixed": 49,
+        "recovered": 9,
+        "lost": 1
+      },
+      "171": {
+        "n": 247,
+        "v11": 210,
+        "fixed": 219,
+        "recovered": 10,
+        "lost": 1
+      },
+      "180": {
+        "n": 247,
+        "v11": 201,
+        "fixed": 209,
+        "recovered": 12,
+        "lost": 4
+      },
+      "189": {
+        "n": 247,
+        "v11": 174,
+        "fixed": 188,
+        "recovered": 17,
+        "lost": 3
+      }
+    }
+  }
+}

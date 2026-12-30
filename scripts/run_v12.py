@@ -9,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.run_rtl_readout import require, run, verify
 from scripts import run_v11
+from scripts.run_rtl_readout import require, run, verify
 
 DIGEST = "2151901c2280296aa50157575aed3464e043ef9ad6a69b798acbd373f64ebce3"
 PROTOCOL = ROOT / "configs/rtl_study_v12.json"
@@ -36,6 +36,10 @@ def predictor(build):
 
 def verify_controls(row, trace, controls):
     timing = row["timing"]
+    # With fixed fallback, a blind delay of two has the same feedback
+    # as a timestamp reporting two, even when the actual delay is three.
+    if row["arm"] == "fixed":
+        timing = {"blind2": "two", "blind3": "false_three"}.get(timing, timing)
     if timing in ("shift", "blind1", "blind2", "blind3"):
         return
     timing = {"no_tag": "three", "wrong_tag": "two", "bad_stamp": "three"}.get(
@@ -62,6 +66,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.verify:
         verify(REPORT, PROTOCOL, DIGEST, summary)
+        run_v11.verify_repeat(
+            REPORT,
+            PROTOCOL,
+            revision="019e839c73e8511c5978fa9c3177d8fef73225e8",
+            digest="644f1f4a3332491e68e965a2370596305c1ed0b9e426a537718d6b3ae6095c11",
+        )
     else:
         run(args.resume, args.workers, REPORT, PROTOCOL, DIGEST, summary)
     print(json.loads(REPORT.read_text())["summary"])

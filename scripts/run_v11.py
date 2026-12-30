@@ -211,22 +211,22 @@ def summary(
     }
 
 
-def verify_repeat():
+def verify_repeat(
+    report=REPORT,
+    protocol_file=PROTOCOL,
+    revision="ee8be3925a87a7038212dc8b8abfe9ca829f0775",
+    digest="3414fd019bb8fc7fce0d4bcfe8a1a77196bb4dffb561a5ed1f6d1398e07044c7",
+):
     """Replay an independent clean checkout, excluding only per-run metadata."""
-    protocol = json.loads(PROTOCOL.read_text())
-    repeat = REPORT.with_name("rtl_study_v11_repeat.zip")
-    require(
-        sha256_file(repeat)
-        == "3414fd019bb8fc7fce0d4bcfe8a1a77196bb4dffb561a5ed1f6d1398e07044c7",
-        "repeat archive hash",
-    )
-    revision = "ee8be3925a87a7038212dc8b8abfe9ca829f0775"
+    protocol = json.loads(protocol_file.read_text())
+    repeat = report.with_name(report.stem + "_repeat.zip")
+    require(sha256_file(repeat) == digest, "repeat archive hash")
     keys = [
         k for k in slots(protocol) if k[1] == 180 and k[0].startswith(("s01_", "s20_"))
     ]
     with (
         ZipFile(repeat) as z,
-        ZipFile(REPORT.with_name("rtl_study_v11_raw.zip")) as original,
+        ZipFile(report.with_name(report.stem + "_raw.zip")) as original,
     ):
         require(
             sorted(z.namelist()) == sorted(folder(k) + f for k in keys for f in FILES),
@@ -234,7 +234,7 @@ def verify_repeat():
         )
         for k in keys:
             data = {f: z.read(folder(k) + f) for f in FILES}
-            audit(k, protocol, data, revision, PROTOCOL)
+            audit(k, protocol, data, revision, protocol_file)
             for f in ("trace.csv", "startup.json"):
                 require(data[f] == original.read(folder(k) + f), "repeat " + f)
             first = json.loads(original.read(folder(k) + "metrics.json"))
